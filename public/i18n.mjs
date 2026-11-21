@@ -1,5 +1,208 @@
 // Interface copy only. Never translate user-entered content.
 const messages={
+  "AI 请求超过 320 KiB，请缩短岗位说明或清空不需要发送的经历描述。": {
+    "en": "This AI request exceeds 320 KiB. Shorten the job description or clear experience bullets you do not need to send.",
+    "zh": "AI 请求超过 320 KiB，请缩短岗位说明或清空不需要发送的经历描述。"
+  },
+  "请将发送的岗位名称缩短至 300 字符以内。": {
+    "en": "Shorten the outgoing job title to 300 characters or fewer.",
+    "zh": "请将发送的岗位名称缩短至 300 字符以内。"
+  },
+  "请将发送的岗位说明缩短至 30,000 字符以内。": {
+    "en": "Shorten the outgoing job description to 30,000 characters or fewer.",
+    "zh": "请将发送的岗位说明缩短至 30,000 字符以内。"
+  },
+  "经历": {
+    "en": "Experience",
+    "zh": "经历"
+  },
+  "请将经历标题缩短至 200 字符以内。": {
+    "en": "Shorten the experience title to 200 characters or fewer.",
+    "zh": "请将经历标题缩短至 200 字符以内。"
+  },
+  "请缩短或清空部分描述，合计最多 6,000 字符。": {
+    "en": "Shorten or clear bullets for this experience to stay within 6,000 characters total.",
+    "zh": "请缩短或清空部分描述，合计最多 6,000 字符。"
+  },
+  "教育经历应为列表。": {"en": "Education entries must be a list.", "zh": "教育经历应为列表。"},
+  "教育经历条目格式无效。": {"en": "Invalid education entry.", "zh": "教育经历条目格式无效。"},
+  "教育经历字段应为文字。": {"en": "Education fields must be text.", "zh": "教育经历字段应为文字。"},
+  "简历栏目顺序无效。": {"en": "Invalid resume section order.", "zh": "简历栏目顺序无效。"},
+  "简历草稿格式无效。": {"en": "Invalid resume draft.", "zh": "简历草稿格式无效。"},
+  "简历草稿列表无效。": {"en": "Invalid resume drafts.", "zh": "简历草稿列表无效。"},
+  "保存的简历版本无效。": {"en": "Invalid saved resume.", "zh": "保存的简历版本无效。"},
+  "此简历样式版本暂不受支持。": {"en": "Unsupported resume style version.", "zh": "此简历样式版本暂不受支持。"},
+
+  "历史草稿中所选描述与当前经历库不同，请先在经历库核实原文。": {"en":"The selected historical wording differs from your current experience library. Check the original facts there before requesting suggestions.","zh":"历史草稿中所选描述与当前经历库不同，请先在经历库核实原文。"},
+  "来源历史格式无效。": {"en": "Invalid posting history or field data.", "zh": "来源历史格式无效。"},
+  "来源返回重复或不一致的岗位标识。": {"en": "The board returned duplicate or inconsistent posting IDs.", "zh": "来源返回重复或不一致的岗位标识。"},
+  "来源标识与已有岗位冲突，未修改工作区。": {"en": "A source ID conflicts with an existing posting. The workspace was not changed.", "zh": "来源标识与已有岗位冲突，未修改工作区。"},
+  "请使用 Greenhouse 或全球 Lever 的招聘板网址或公司标识。": {"en": "Enter a Greenhouse or global Lever board URL or a company board ID.", "zh": "请使用 Greenhouse 或全球 Lever 的招聘板网址或公司标识。"},
+
+  "AI 提示词过长。": {
+    "en": "Enter a style preference of up to 4,000 characters.",
+    "zh": "AI 提示词过长。"
+  },
+  "带数量的描述必须逐字保留原句。": {
+    "en": "A suggestion changed a quantitative statement. Keep the full original line, including what each number counts.",
+    "zh": "带数量的描述必须逐字保留原句。"
+  },
+  "建议加入了原句未出现的工具或领导职责。": {
+    "en": "A suggestion added a tool or leadership responsibility absent from its cited line. The changes were rejected.",
+    "zh": "建议加入了原句未出现的工具或领导职责。"
+  },
+  "每条建议都需要对应一行经历原文。": {
+    "en": "Each proposed bullet must reference one distinct source line from that experience.",
+    "zh": "每条建议都需要对应一行经历原文。"
+  },
+  "每个文本框保留一条描述。": {
+    "en": "Keep each experience bullet on a single line.",
+    "zh": "每个文本框保留一条描述。"
+  },
+  "岗位改写历史格式错误。": {
+    "en": "The job-specific wording history is invalid.",
+    "zh": "岗位改写历史格式错误。"
+  },
+  "已撤销一批改写": {
+    "en": "Undid one batch",
+    "zh": "已撤销一批改写"
+  },
+  "已接受的岗位改写": {
+    "en": "Accepted wording for this job",
+    "zh": "已接受的岗位改写"
+  },
+  "发送前可逐行检查和脱敏。": {
+    "en": "Review and redact individual lines before sending.",
+    "zh": "发送前可逐行检查和脱敏。"
+  },
+  "此处未配置 AI，仍可制作和保存简历。": {
+    "en": "AI is unavailable here. You can still build and save resumes.",
+    "zh": "此处未配置 AI，仍可制作和保存简历。"
+  },
+  "撤销最近一批改写": {
+    "en": "Undo latest batch",
+    "zh": "撤销最近一批改写"
+  },
+  "本岗位改写历史": {
+    "en": "Wording history for this job",
+    "zh": "本岗位改写历史"
+  },
+  "发送内容包括下方岗位、选中经历与偏好。联系方式字段不会附加，但正文可能含个人信息。请检查每行，删除或替换敏感文字。": {
+    "en": "The job, experience lines and style preference below will go to the configured AI provider. Contact fields are excluded, but these texts may contain personal details. Edit or remove sensitive text before sending.",
+    "zh": "发送内容包括下方岗位、选中经历与偏好。联系方式字段不会附加，但正文可能含个人信息。请检查每行，删除或替换敏感文字。"
+  },
+  "发送的描述": {
+    "en": "Outgoing bullet",
+    "zh": "发送的描述"
+  },
+  "遮盖常见联系方式与档案姓名": {
+    "en": "Mask common contact details and profile name",
+    "zh": "遮盖常见联系方式与档案姓名"
+  },
+  "遮盖后请再次检查姓名、地址与其他可识别信息。清空一行可将其排除。": {
+    "en": "Check again for names, addresses and other identifying details after masking. Clear a bullet to exclude it.",
+    "zh": "遮盖后请再次检查姓名、地址与其他可识别信息。清空一行可将其排除。"
+  },
+  "实际发送的 JSON": {
+    "en": "Exact request JSON",
+    "zh": "实际发送的 JSON"
+  },
+  "按行核对动作、对象、工具、职责和结果。系统可检查引用与部分改动，每条事实仍需你确认。只有勾选的句子会用于当前岗位。": {
+    "en": "Check the action, object, tools, responsibility and outcome against each original line. Automated checks cover citations and certain changes. Select only the statements you can support for this job.",
+    "zh": "按行核对动作、对象、工具、职责和结果。系统可检查引用与部分改动，每条事实仍需你确认。只有勾选的句子会用于当前岗位。"
+  },
+  "经历库原句": {
+    "en": "Original experience line",
+    "zh": "经历库原句"
+  },
+  "本次发送的依据": {
+    "en": "Source text sent for this request",
+    "zh": "本次发送的依据"
+  },
+  "建议表述": {
+    "en": "Proposed wording",
+    "zh": "建议表述"
+  },
+  "保留所发原句。": {
+    "en": "Matches the line sent.",
+    "zh": "保留所发原句。"
+  },
+  "表述已改动，请逐项核对事实。": {
+    "en": "Wording changed. Check each claim against the source.",
+    "zh": "表述已改动，请逐项核对事实。"
+  },
+  "我已核对这句话的事实与含义": {
+    "en": "I checked the facts and meaning in this line",
+    "zh": "我已核对这句话的事实与含义"
+  },
+  "应用到本岗位简历": {
+    "en": "Apply to this job’s resume",
+    "zh": "应用到本岗位简历"
+  },
+  "请重新选择岗位并审阅。": {
+    "en": "Select the job and review the suggestions again.",
+    "zh": "请重新选择岗位并审阅。"
+  },
+  "经历或所选描述已变更，请重新审阅。": {
+    "en": "The experience or selected bullets changed. Review the current draft again.",
+    "zh": "经历或所选描述已变更，请重新审阅。"
+  },
+  "已应用到本岗位简历，可在改写历史旁撤销。": {
+    "en": "Applied to this resume. Undo is available beside its wording history.",
+    "zh": "已应用到本岗位简历，可在改写历史旁撤销。"
+  },
+  "已撤销最近一批岗位改写。": {
+    "en": "Undid the latest accepted wording for this job.",
+    "zh": "已撤销最近一批岗位改写。"
+  },
+  "收到录用意向": {"en": "Offer received", "zh": "收到录用意向"},
+  "未记录结果": {"en": "Outcome unrecorded", "zh": "未记录结果"},
+  "已接受录用": {"en": "Offer accepted", "zh": "已接受录用"},
+  "已谢绝录用": {"en": "Offer declined", "zh": "已谢绝录用"},
+  "申请未获通过": {"en": "Rejected", "zh": "申请未获通过"},
+  "主动撤回": {"en": "Withdrawn", "zh": "主动撤回"},
+  "岗位已关闭": {"en": "Role closed", "zh": "岗位已关闭"},
+  "申请日期无效，请输入有效的年月日。": {"en": "Enter a valid calendar date for the application.", "zh": "申请日期无效，请输入有效的年月日。"},
+  "申请阶段或结果无效。": {"en": "The application stage or outcome is invalid.", "zh": "申请阶段或结果无效。"},
+  "记录最终结果时，请将申请阶段设为已结束。": {"en": "Choose Closed as the stage when saving a final outcome.", "zh": "记录最终结果时，请将申请阶段设为已结束。"},
+  "未填写": {"en": "Not recorded", "zh": "未填写"},
+  "原始招聘链接": {"en": "Original posting", "zh": "原始招聘链接"},
+  "按公司或岗位搜索": {"en": "Search by company or role", "zh": "按公司或岗位搜索"},
+  "申请阶段": {"en": "Stage", "zh": "申请阶段"},
+  "全部阶段": {"en": "All stages", "zh": "全部阶段"},
+  "申请结果": {"en": "Outcome", "zh": "申请结果"},
+  "全部结果": {"en": "All outcomes", "zh": "全部结果"},
+  "待办时间": {"en": "Due dates", "zh": "待办时间"},
+  "全部记录": {"en": "All records", "zh": "全部记录"},
+  "七天内截止": {"en": "Closing in 7 days", "zh": "七天内截止"},
+  "今天或之前需跟进": {"en": "Follow-up due", "zh": "今天或之前需跟进"},
+  "已过截止日": {"en": "Past deadline", "zh": "已过截止日"},
+  "排列顺序": {"en": "Sort by", "zh": "排列顺序"},
+  "最近活动优先": {"en": "Latest activity first", "zh": "最近活动优先"},
+  "最早截止优先": {"en": "Earliest deadline first", "zh": "最早截止优先"},
+  "最早跟进优先": {"en": "Earliest follow-up first", "zh": "最早跟进优先"},
+  "最近投递优先": {"en": "Most recently applied", "zh": "最近投递优先"},
+  "还没有申请记录": {"en": "No applications yet", "zh": "还没有申请记录"},
+  "收藏岗位后，可以在这里记录申请进度。": {"en": "Save a role to start tracking your application.", "zh": "收藏岗位后，可以在这里记录申请进度。"},
+  "浏览岗位": {"en": "Browse jobs", "zh": "浏览岗位"},
+  "没有符合条件的申请": {"en": "No applications match these filters", "zh": "没有符合条件的申请"},
+  "清除申请筛选": {"en": "Clear filters", "zh": "清除申请筛选"},
+  "符合条件的申请数": {"en": "Matching applications", "zh": "符合条件的申请数"},
+  "申请阶段与结果": {"en": "Stage and outcome", "zh": "申请阶段与结果"},
+  "申请截止日": {"en": "Deadline", "zh": "申请截止日"},
+  "下一步": {"en": "Next action", "zh": "下一步"},
+  "最近活动": {"en": "Last activity", "zh": "最近活动"},
+  "申请详情": {"en": "Application details", "zh": "申请详情"},
+  "查看记录": {"en": "View record", "zh": "查看记录"},
+  "投递日期": {"en": "Date applied", "zh": "投递日期"},
+  "下次跟进日期": {"en": "Follow-up date", "zh": "下次跟进日期"},
+  "查看岗位详情": {"en": "View job details", "zh": "查看岗位详情"},
+  "未记录原始链接": {"en": "No posting link recorded", "zh": "未记录原始链接"},
+  "编辑申请记录": {"en": "Edit application", "zh": "编辑申请记录"},
+  "选择最终结果后，阶段会设为已结束。结束原因未知时可留为未记录。": {"en": "Choosing a final outcome sets the stage to Closed. Leave the outcome unrecorded when the reason is unknown.", "zh": "选择最终结果后，阶段会设为已结束。结束原因未知时可留为未记录。"},
+  "保存申请记录": {"en": "Save application", "zh": "保存申请记录"},
+  "申请记录不存在。": {"en": "This application no longer exists.", "zh": "申请记录不存在。"},
+  "申请记录已保存": {"en": "Application saved", "zh": "申请记录已保存"},
   "未能读取本机数据，已使用空白档案。原存储未被自动覆盖。": {
     "en": "We couldn't load your saved workspace. Your existing browser data has not been overwritten.",
     "zh": "没能读取上次保存的内容，已暂时打开空白资料。原来的数据没有被覆盖。"

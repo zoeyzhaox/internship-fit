@@ -9,3 +9,41 @@
 
 /* Language switch stays available at every viewport size. */
 .language-control{display:flex;align-items:center}.language-control select{width:auto;min-width:118px;font-size:13px;padding:8px 10px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.top-right{flex-wrap:wrap}
+
+/* Keep custom accent colors readable without changing the workspace layout. */
+.btn.primary {color:var(--on-accent,white)}
+a:not(.btn),.score,.callout-number,.tabs .btn.active {color:var(--accent-ink,var(--accent))}
+.evidence {color:#526078}
+:focus-visible {outline:3px solid #314f98;outline-offset:3px}
+.job-list-back {display:none}
+.card-top>div:first-child,.two-col>* {min-width:0}
+.card-top h3,.detail-title,.check-row>div {overflow-wrap:anywhere}
+@media (max-width:1100px) {
+  .jobs-workspace:not(.job-open) .detail-panel {display:none}
+  .jobs-workspace.job-open>.page-head,.jobs-workspace.job-open>.stats,
+  .jobs-workspace.job-open>.filter-row,.jobs-workspace.job-open>.notice,
+  .jobs-workspace.job-open>.small-text,.jobs-workspace.job-open>.footer-note,
+  .jobs-workspace.job-open #job-results>.footer-note,.jobs-workspace.job-open #job-results>.small-text,
+  .jobs-workspace.job-open #job-results>details,.jobs-workspace.job-open .two-col>.job-list {display:none}
+  .job-open .job-list-back {display:inline-flex;margin:12px 16px 0}
+}
+@media (max-width:700px) {
+  .topbar .top-right {max-width:100%}
+  .nav button,.btn.small,.modal .close {min-height:44px}
+  .modal .close {min-width:44px}
+}
+@media (prefers-reduced-motion:reduce) {
+  html {scroll-behavior:auto}
+}
+
+.posting-text {white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+.field-label:has(>input:required)::after,.field-label:has(>textarea:required)::after {
+  content:"Required";font-size:12px;font-weight:400;color:var(--muted)
+}
+html[lang^="zh"] .field-label:has(>input:required)::after,
+html[lang^="zh"] .field-label:has(>textarea:required)::after {content:"必填"}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:3px solid #314f98;
+}
+.sidebar button:focus-visible {outline-color:#c8d8ff}
+.job-card.selected {border-color:var(--accent-ink,var(--accent))}

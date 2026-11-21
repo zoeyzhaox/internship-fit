@@ -48,7 +48,13 @@ The deterministic keyword matcher is deliberately conservative, **not an AI elig
 3. Review each check. Unknown work authorization and ambiguous requirements require clarification; a score does not resolve them.
 4. Adjust preferences in **Customize**. Export the configuration to share your setup without personal data.
 5. Select a job and experiences, choose a resume template, and print to PDF. Use Letter paper, 100% scale, and turn browser headers/footers off. Review pagination; long content is not silently truncated.
-6. Save a resume version and update application status yourself. No applications are transmitted by this tool.
+6. Save a resume version, track deadlines and follow-ups, and record the application stage and outcome separately. No applications are transmitted by this tool.
+
+## Sync a company board
+
+In **Customize**, paste a Greenhouse or global Lever board URL, or select a provider and enter its company ID. **Sync** opens a preview. Select a category for new postings or choose all postings. Inspect the old and new text before applying. Existing postings are checked against every ID on the board regardless of category. Your manual edits, evidence and application records are preserved. Open the posting's source history to compare later revisions.
+
+A source observation expires after seven days. Refresh the board to see the latest observation. Lever's workplace type and numeric salary range are recorded with their provider field names. Fields outside the supplied evidence remain open for review.
 
 ## Optional AI
 
@@ -60,25 +66,25 @@ AI_MODEL=your-model
 AI_API_KEY=your-private-key
 ```
 
-Use a compatible HTTPS Chat Completions provider that returns text JSON. The server reads credentials, binds to loopback only, and does not log application contents. The UI asks before sending selected job/experience text to the configured provider. Name, email, phone and the full profile are excluded from that payload, but free-text experience content may still contain personal information you entered. Check the provider's retention policy yourself.
+Use a compatible HTTPS Chat Completions provider that returns JSON. Credentials stay on the loopback server. Review the outgoing job, selected experience lines and style preference before sending. You can mask common contact details, edit the text, omit individual lines and inspect the exact JSON request. Experience IDs are temporary aliases. Free text can contain names or other identifying details beyond the masker's coverage.
 
-AI output is a suggestion, not verified fact. The server validates cited experience IDs and rejects newly introduced numbers. This does **not** prevent every kind of unsupported statement. Review source and suggestion side by side, and explicitly accept each change. Accepted changes update your experience library. Export a backup first if you want to retain the previous text.
+Each proposed line must cite a source line. Quantitative statements must retain their original wording. The validator also detects certain added tools and leadership claims. Compare the remaining wording with the source before selecting any line. Accepted text applies to this job’s resume draft. Its wording history supports undo and keeps the original experience and previously saved versions intact.
 
 ## Data and customization
 
-The app starts with session-only state. Optional localStorage persistence stays in the current browser. Full backups contain private data; configuration exports do not. There is no cloud account, analytics, or application database. The app never sends your profile to employers. Company source requests contact those recruitment services. AI requests are sent only after the explicit in-app action.
+The app starts with session-only state. Optional local storage stays in the current browser. Profile and settings drafts survive navigation. A second tab with stale state must compare the copies before replacing the saved workspace. Large backups use gzip when both compression and restoration are supported. Full backups contain private data; configuration exports do not. There is no cloud account, analytics, or application database. The app never sends your profile to employers. Company source requests contact those recruitment services. AI requests are sent only after the explicit in-app action.
 
 You can change branding, filtering, ranking weights, keywords, templates, section order, source boards and AI style instructions without editing code. Developers can replace the matcher, add source adapters or change the workflow. See [customization](docs/customization.md).
 
 ## Known limits
 
-- Only configured company boards are queried. Only titles containing `intern`, `internship`, or `实习` are surfaced by source sync, so some internships may be missed.
+- Only the company boards you add are queried. A posting absent from its latest board response can still have a saved history and application record.
 - Lever integration targets its global instance, not its EU instance.
 - Employment authorization is recorded as source wording, never adjudicated. Company sponsorship history is not used to infer a particular role's eligibility.
 - Major matching and location matching are literal keyword comparisons; no school-prestige, gender, demographic or inferred hiring-preference ranking.
-- Grad-year comparison is year-based; it cannot resolve month-specific or school-defined class-standing requirements.
+- Graduation windows support years and months. Class standing is recorded separately. When a student only supplies a year overlapping part of a permitted window, the check remains open.
 - Source status is an observation at retrieval time, not a guarantee the employer is still accepting applications.
-- Updated job text resets manually confirmed qualifications to avoid preserving stale judgments.
+- When source text changes, its previous version and the student’s review are kept. The current assessment calls for rechecking affected evidence.
 - The Node service is for local use. Do not expose it publicly without adding authentication, per-user isolation, abuse controls and an appropriate secret management layer.
 - No automatic cloud sync, resume PDF parsing, universal job scraping, email sending or mass application submission.
 

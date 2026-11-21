@@ -1,0 +1,15 @@
+.tracker-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
+.tracker-count { margin: 0 1rem .5rem; }
+.tracker-table th, .tracker-table td { white-space: normal; overflow-wrap: anywhere; }
+.tracker-table th[scope=row] { text-align: start; vertical-align: top; font-weight: 400; }
+.tracker-title { appearance: none; border: 0; padding: 0; background: transparent; color: inherit; font-weight: 650; text-align: start; text-decoration: underline; text-underline-offset: .14em; }
+.tracker-table time { display: inline; }
+.tracker-detail { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: baseline; gap: .55rem 1.25rem; margin: 1.25rem 0; }
+.tracker-detail dt { font-weight: 600; }
+.tracker-detail dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 700px) {
+  .tracker-table { width: 100%; min-width: 0; }
+  .tracker-table th:nth-child(n+3):nth-child(-n+5), .tracker-table td:nth-child(n+3):nth-child(-n+5) { display: none; }
+  .tracker-table th, .tracker-table td { padding: .55rem .4rem; }
+  .tracker-table button { min-height: 44px; }
+}

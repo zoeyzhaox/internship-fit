@@ -38,13 +38,13 @@ This simple ranking is explainable but not semantically comprehensive. Extend it
 
 ## Add a source adapter
 
-1. Extend the fixed source allowlist and URL construction in `server.mjs/sourceJobs`.
+1. Extend the fixed source allowlist and URL construction in `public/sources.mjs`.
 2. Map jobs into the schema accepted by `normalizeJob`.
 3. Preserve raw description text, original URL, retrieval time and provider ID.
 4. Leave qualification fields unknown and `verified=false` unless a human reviews them.
 5. Add pagination tests and handle incomplete retrieval as a failure. Do not mark missing jobs closed after only a partial download.
 6. Extend source configuration validation and UI choices.
-7. For static-browser use, add a browser adapter only if the provider permits it and supports CORS. Never embed private provider credentials.
+7. The server and static client share the same public reader. Add a fixed host to the browser connection policy only if the provider supports public cross-origin requests.
 
 Existing board identifiers are user-supplied; the tool does not discover all employers. Retrieval and redistribution are separate questions; follow source terms when expanding integrations.
 
@@ -56,7 +56,7 @@ User-supplied prompts and job descriptions are untrusted data. Never let them co
 
 ## Change resume templates
 
-`resumeHTML` contains the section structure; `.resume-sheet` in `style.css` controls layout. Keep all user content escaped. The printer uses Letter size and 0.55-inch margins. Print preview remains the final pagination check across browsers.
+`resumeHTML` contains the section structure; `.resume-sheet` in `style.css` controls layout. Keep all user content escaped. The printer uses Letter size with a 0.55-inch paper inset. Print preview remains the final pagination check across browsers.
 
 ## Change the workflow
 
