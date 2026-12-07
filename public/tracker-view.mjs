@@ -2,8 +2,9 @@ import {escapeHTML as E, safeURL} from './engine.mjs';
 import {getLanguage, tr} from './i18n.mjs';
 import {STAGES, OUTCOMES, trackerRows} from './tracker.mjs';
 
-function action(label, name, id = '') {
-  return `<button type="button" class="btn small" data-action="${name}" data-id="${E(id)}">${E(tr(label))}</button>`;
+const copy = (en,zh) => getLanguage()==='zh' ? zh : en;
+function action(label, name, id = '', accessibleName = '') {
+  return `<button type="button" class="btn small" data-action="${name}" data-id="${E(id)}"${accessibleName?` aria-label="${E(accessibleName)}"`:''}>${E(tr(label))}</button>`;
 }
 function options(entries, current) {
   return entries.map(([value, text]) => `<option value="${E(value)}" ${value === current ? 'selected' : ''}>${E(tr(text))}</option>`).join('');
@@ -34,6 +35,19 @@ export function trackerControls(filters) {
   </div>`;
 }
 
+export function trackerHighlights(jobs, records, filters, now=new Date()) {
+  const choices = [
+    ['',copy('All tracked','全部跟踪'),copy('Show all tracked jobs','查看所有跟踪岗位')],
+    ['soon',copy('Due this week','七天内截止'),copy('Show jobs due in the next seven days','查看七天内截止的岗位')],
+    ['followUp',copy('Follow-up due','待跟进'),copy('Show jobs with follow-up due','查看已到跟进日期的岗位')],
+    ['overdue',copy('Past deadline','已过截止日'),copy('Show jobs past their deadline','查看已过截止日的岗位')],
+  ];
+  return `<div class="tracker-highlights" aria-label="${copy('Application reminders','申请时间提示')}" role="group">${choices.map(([due,label,accessibleName])=>{
+    const count=trackerRows(jobs, records, {due}, now).length;
+    return `<button type="button" class="tracker-highlight" data-action="tracker-timing" data-due="${due}" aria-label="${E(accessibleName+': '+count)}" aria-pressed="${!filters.query && !filters.stage && !filters.outcome && filters.due===due}"><strong>${count}</strong><span>${E(label)}</span></button>`;
+  }).join('')}</div>`;
+}
+
 export function trackerResults(jobs, records, filters) {
   if (!Object.keys(records).length) return `<div class="empty"><h3>${tr('还没有申请记录')}</h3><p>${tr('收藏岗位后，可以在这里记录申请进度。')}</p>${action('浏览岗位','go-jobs')}</div>`;
   const rows = trackerRows(jobs, records, filters);
@@ -46,10 +60,16 @@ export function trackerResults(jobs, records, filters) {
       const id = E(job.id);
       const showOutcome = (record.outcome && record.outcome !== 'unknown') || record.status === 'closed';
       const result = showOutcome ? `<div class="meta">${E(tr(OUTCOMES[record.outcome || 'unknown']))}</div>` : '';
-      return `<tr><th scope="row"><button type="button" class="tracker-title" data-action="open-tracked-job" data-id="${id}">${E(job.title)}</button><div class="meta">${E(job.company)}</div>${originalLink(job)}${job.demo ? `<span class="pill">${tr('虚构示例')}</span>` : ''}</th>
-        <td>${E(tr(STAGES[record.status]))}${result}</td><td>${dateText(record.deadline)}</td>
+      const mobileTiming = record.deadline || record.followUpDate || record.nextAction
+        ? `<dl class="tracker-mobile-timing">${record.deadline?`<dt>${E(copy('Deadline','截止'))}</dt><dd>${dateText(record.deadline)}</dd>`:''}
+        ${record.nextAction?`<dt>${E(tr('下一步'))}</dt><dd>${E(record.nextAction)}</dd>`:''}
+        ${record.followUpDate?`<dt>${E(copy('Follow up','跟进'))}</dt><dd>${dateText(record.followUpDate)}</dd>`:''}</dl>` : '';
+      return `<tr><th scope="row"><button type="button" class="tracker-title" data-action="open-tracked-job" data-id="${id}">${E(job.title)}</button><div class="meta">${E(job.company)}</div>${originalLink(job)}${job.demo ? `<span class="pill">${tr('虚构示例')}</span>` : ''}${mobileTiming}</th>
+        <td><span class="pill tracker-stage stage-${E(record.status)}">${E(tr(STAGES[record.status]))}</span>${result}</td><td>${dateText(record.deadline)}</td>
         <td>${E(record.nextAction || tr('未填写'))}<div class="meta">${dateText(record.followUpDate)}</div></td>
-        <td>${dateText(record.updatedAt, true)}</td><td>${action('查看记录','record-details',job.id)}</td></tr>`;
+        <td>${dateText(record.updatedAt, true)}</td><td><div class="tracker-row-actions">
+          ${action(copy('Update','更新'),'edit-record',job.id,copy('Update application: ','更新申请：')+job.title)}
+          ${action('查看记录','record-details',job.id)}</div></td></tr>`;
     }).join('')}</tbody></table></div>`;
 }
 

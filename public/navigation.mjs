@@ -71,7 +71,7 @@ export function showFormError(form, message, fieldName) {
   clearFormError(form);
   note.textContent = message;
   if (control) {
-    control.closest('details')?.setAttribute('open', '');
+    for (let details=control.closest('details'); details; details=details.parentElement?.closest('details')) details.open=true;
     (control.closest('label') || control).after(note);
     control.setAttribute('aria-invalid', 'true');
     const descriptions = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);

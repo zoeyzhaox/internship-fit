@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DEFAULT_TRACKER_FILTERS, normalizeRecordFields, newRecord, trackerRows, updateRecord} from '../public/tracker.mjs';
-import {recordDetails, recordForm, trackerResults} from '../public/tracker-view.mjs';
+import {recordDetails, recordForm, trackerHighlights, trackerResults} from '../public/tracker-view.mjs';
 import {setLanguage} from '../public/i18n.mjs';
 
 const instant = new Date('2026-11-20T18:05:00Z');
@@ -76,6 +76,8 @@ test('default rows are readable, direct detail links and editable dates are acce
   const html=trackerResults(jobs,records,DEFAULT_TRACKER_FILTERS);
   assert.ok(html.includes('open-tracked-job'));
   assert.ok(html.includes('record-details'));
+  assert.ok(html.includes('data-action="edit-record"'));
+  assert.match(html,/<dl class="tracker-mobile-timing"><dt>Deadline<\/dt><dd><time datetime="2026-11-20">/);
   assert.ok(!html.includes('<select'));
   assert.ok(recordDetails(jobs[0],records.a).includes('href="https://example.org/jobs/1"'));
   const unsafe=recordDetails({...jobs[0],url:'bad-link'}, {...records.a,note:'<img>'});
@@ -86,4 +88,13 @@ test('default rows are readable, direct detail links and editable dates are acce
   setLanguage('zh');
   assert.ok(trackerResults(jobs,records,DEFAULT_TRACKER_FILTERS).includes('查看记录'));
   setLanguage('en');
+});
+
+test('tracker shortcuts reuse the same deadline and follow-up boundaries as their filters',()=>{
+  const html=trackerHighlights(jobs,records,{...DEFAULT_TRACKER_FILTERS,due:'soon'},localDate);
+  assert.match(html,/data-due="soon" aria-label="[^"]+: 2" aria-pressed="true"/);
+  assert.match(html,/data-due="followUp" aria-label="[^"]+: 1" aria-pressed="false"/);
+  assert.match(html,/data-due="overdue" aria-label="[^"]+: 1" aria-pressed="false"/);
+  const searched=trackerHighlights(jobs,records,{...DEFAULT_TRACKER_FILTERS,query:'Acme'},localDate);
+  assert.ok(!searched.includes('aria-pressed="true"'));
 });

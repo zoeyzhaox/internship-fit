@@ -11,7 +11,7 @@ import {validateWorkspace, previewJobImport, commitJobImport, encodeBackup, read
 import {createAIPreview,buildAIRequest,validateSuggestions,redactPersonalText,activeAIEdits,withAcceptedAI,withUndoneAI} from './ai-review.mjs';
 import {aiPanel,previewFields,readPreviewFields,updateRequestPreview,reviewFields} from './ai-panel.mjs';
 import {DEFAULT_TRACKER_FILTERS, newRecord, updateRecord} from './tracker.mjs';
-import {trackerControls, trackerResults, recordDetails, recordForm} from './tracker-view.mjs';
+import {trackerControls, trackerHighlights, trackerResults, recordDetails, recordForm} from './tracker-view.mjs';
 import {tr,setLanguage,getLanguage,translateMessage} from './i18n.mjs';
 import {DEFAULT_CONFIG,EMPTY_PROFILE,escapeHTML as E,safeURL,splitSkills,draftJob,normalizeJob,normalizeProfile,validateConfig,assess,resumeHTML} from './engine.mjs';
 import {DEMO_JOBS,DEMO_PROFILE,PRESETS} from './fixtures.mjs';
@@ -45,7 +45,7 @@ let pendingJobImport=null;
 let view='jobs', selected=state.jobs[0]?.id, search='', showDemo=true, resumeJob=selected, selectedExps=null, api={available:false,ai:false};
 const app=document.getElementById('app');
 const views=()=>({jobs:['01',tr("岗位工作台"),tr("从合适的岗位开始")],profile:['02',tr("我的经历"),tr("让真实经历成为你的优势")],resume:['03',tr("一页简历"),tr("为这次机会选择重点")],tracker:['04',tr("申请记录"),tr("每一步，都有记录")],settings:['05',tr("定制工具"),tr("把工具改成适合你的样子")]});
-const btn=(label,action,extra='',cls='')=>`<button class="btn ${cls}" data-action="${action}" ${extra}>${label}</button>`;
+const btn=(label,action,extra='',cls='')=>`<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${label}</button>`;
 const pill=(text,type='')=>`<span class="pill ${type}">${E(text)}</span>`;
 function toast(s){const el=document.getElementById('toast');el.textContent=translateMessage(s);el.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),4500);}
 function refreshSaveStatus(){
@@ -197,7 +197,7 @@ function textarea(label,name,value='',help='',full=true){return `<label class="f
 function select(label,name,value,options,full=false){return `<label class="field-label ${full?'full':''}">${E(label)}<select name="${name}">${options.map(([v,l])=>`<option value="${E(v)}" ${v===String(value)?'selected':''}>${E(l)}</option>`).join('')}</select></label>`;}
 const yesNo=()=>[['unknown',tr("未说明 / 待确认")],['yes',tr("是")],['no',tr("否")]];
 function pageHead(label,sub,actions=''){return `<div class="page-head"><div><h1>${label}</h1><p class="subtitle">${sub}</p></div><div class="actions">${actions}</div></div>`;}
-function renderShell(){document.documentElement.lang=getLanguage()==='zh'?'zh-CN':'en';document.documentElement.style.setProperty('--accent',state.config.accent);document.title=state.config.name+tr(" · 实习申请工作台");app.innerHTML=`<div class="app-shell"><aside class="sidebar"><div class="brand"><span class="mark">F</span><span>${E(state.config.name)}</span></div><small>${uiCopy("Student application workspace","本科生实习申请工作台")}</small><nav class="nav" aria-label="${tr("主要导航")}">${Object.entries(views()).map(([k,[num,label]])=>`<button data-view="${k}" class="${view===k?'active':''}" ${view===k?'aria-current="page"':''}><span class="nav-index">${num}</span>${label}</button>`).join('')}</nav><div class="side-bottom"><strong>${E([DEFAULT_CONFIG.target,'第一次找实习的本科生'].includes(state.config.target)?tr('第一次找实习的本科生'):state.config.target)}</strong>${tr("筛选、排序、模板，都由你决定。")}<p style="margin-top:14px">${tr("v0.1 · 可自行部署")}<br>${tr("本机工作区，无账户同步")}</p></div></aside><div class="workspace"><header class="topbar"><div class="breadcrumb">${tr("个人工作区 / ")}${views()[view][1]}</div><div class="top-right"><label class="language-control"><span class="sr-only">${getLanguage()==='zh'?'界面语言':'Interface language'}</span><select id="ui-language" aria-label="${getLanguage()==='zh'?'界面语言':'Interface language'}"><option value="en" ${getLanguage()==='en'?'selected':''}>English</option><option value="zh" ${getLanguage()==='zh'?'selected':''}>简体中文</option></select></label><button class="btn small" id="workspace-save-status" data-action="storage-options"></button>${btn(tr("导出备份"),'backup','','small')}</div></header><main class="main"><div class="error" id="workspace-storage-notice" role="status" hidden></div>${renderPage()}</main></div></div><dialog id="modal" class="modal"></dialog>`;}
+function renderShell(){document.documentElement.lang=getLanguage()==='zh'?'zh-CN':'en';document.documentElement.style.setProperty('--accent',state.config.accent);document.title=state.config.name+tr(" · 实习申请工作台");app.innerHTML=`<button type="button" class="skip-content" data-action="skip-content">${uiCopy("Skip to content","跳转到正文")}</button><div class="app-shell"><aside class="sidebar"><div class="brand"><span class="mark" aria-hidden="true">F</span><span>${E(state.config.name)}</span></div><small>${uiCopy("Student application workspace","本科生实习申请工作台")}</small><nav class="nav" aria-label="${tr("主要导航")}">${Object.entries(views()).map(([k,[num,label]])=>`<button data-view="${k}" class="${view===k?'active':''}" ${view===k?'aria-current="page"':''}><span class="nav-index" aria-hidden="true">${num}</span>${label}</button>`).join('')}</nav><div class="side-bottom"><strong>${E([DEFAULT_CONFIG.target,'第一次找实习的本科生'].includes(state.config.target)?tr('第一次找实习的本科生'):state.config.target)}</strong>${tr("筛选、排序、模板，都由你决定。")}<p style="margin-top:14px">${tr("v0.1 · 可自行部署")}<br>${tr("本机工作区，无账户同步")}</p></div></aside><div class="workspace"><header class="topbar"><div class="breadcrumb">${tr("个人工作区 / ")}${views()[view][1]}</div><div class="top-right"><label class="language-control"><span class="sr-only">${getLanguage()==='zh'?'界面语言':'Interface language'}</span><select id="ui-language" aria-label="${getLanguage()==='zh'?'界面语言':'Interface language'}"><option value="en" ${getLanguage()==='en'?'selected':''}>English</option><option value="zh" ${getLanguage()==='zh'?'selected':''}>简体中文</option></select></label><button class="btn small" id="workspace-save-status" data-action="storage-options"></button>${btn(tr("导出备份"),'backup','','small')}</div></header><main class="main" id="main-content" tabindex="-1"><div class="error" id="workspace-storage-notice" role="status" hidden></div>${renderPage()}</main></div></div><dialog id="modal" class="modal"></dialog>`;}
 function shell() {
   if (routeJobId && !state.jobs.some(job => job.id === routeJobId)) routeJobId = null;
   const route = readRoute(location.hash);
@@ -216,37 +216,157 @@ function shell() {
   document.documentElement.style.setProperty('--accent-ink', colors.ink);
   if (view === 'jobs') {
     const main = app.querySelector('main');
-    const detailPanel = main.querySelector('.detail-panel');
     main.classList.add('jobs-workspace');
-    main.classList.toggle('job-open', !!routeJobId && !!detailPanel);
-
+    main.classList.toggle('job-open', Boolean(routeJobId && main.querySelector('.detail-panel:not([hidden])')));
   }
   if (previouslyOpen) modalOpener = null;
   restoreFocus(previousFocus, app);
 }
 function renderPage(){return ({jobs:jobsPage,profile:profilePage,resume:resumePage,tracker:trackerPage,settings:settingsPage})[view]();}
 const manuallyShownJobs = new Set();
+const quickJobFilters = new Set();
+const jobFormDrafts = new Map();
+const quickJobChoices = () => [
+  ['saved', uiCopy('Saved', '已收藏')],
+  ['remote', uiCopy('Remote', '远程')],
+  ['paid', uiCopy('Paid', '带薪')],
+];
+function matchesQuickJobFilters({j,a}) {
+  return (!quickJobFilters.has('saved') || Object.hasOwn(state.records,j.id)) &&
+    (!quickJobFilters.has('remote') || a.remote === 'yes') &&
+    (!quickJobFilters.has('paid') || a.paid === 'yes');
+}
+function isSampleProfile() {
+  const p=state.profile;
+  return p.sample === true || (p.name === DEMO_PROFILE.name && p.email === DEMO_PROFILE.email &&
+    p.experiences.some(e => DEMO_PROFILE.experiences.some(example => e.id === example.id)));
+}
+function sampleProfileNotice() {
+  return isSampleProfile() ? `<div class="notice sample-profile"><div><strong>${uiCopy('Sample profile is active', '正在使用虚构档案')}</strong><p>${uiCopy('These experiences are for trying the workspace, not for your applications.', '这些经历只用于体验，请勿用于实际申请。')}</p></div>${btn(uiCopy('Clear sample profile','清除虚构档案'),'clear-demo','','small')}</div>` : '';
+}
+function jobCard({j,a,hits}) {
+  const saved = Object.hasOwn(state.records,j.id);
+  const reviewState = a.blocked ? tr('存在硬性冲突') : a.missing.length
+    ? uiCopy('Missing skill evidence','缺少技能证据') : a.unknown
+    ? a.unknown+tr(' 项待确认') : uiCopy('No unresolved checks','已无待核对条件');
+  return `<button type="button" class="job-card ${selected===j.id?'selected':''}" data-action="select-job" data-id="${E(j.id)}" aria-pressed="${selected===j.id}">
+    <div class="card-top"><div><p class="company">${E(j.company||tr('公司未填写'))}</p><h3>${E(j.title)}</h3></div>
+    <div class="score">${a.score===null?'—':a.score}<small>${tr('偏好排序 / 100')}</small></div></div>
+    <p class="meta">${E(j.location||tr('地点未说明'))} · ${a.paid==='yes'?tr('带薪'):a.paid==='no'?tr('无薪'):tr('报酬待确认')}</p>
+    <div class="chips">${j.demo?pill(tr('虚构示例')):pill(reviewBadge(j))}${saved?pill(uiCopy('Saved','已收藏'),'blue'):''}${pill(reviewState,a.blocked?'bad':a.unknown||a.missing.length?'warn':'good')}</div>
+    ${hits.length?`<p class="help">${E(dual('Search matched: ','搜索命中：')+searchHitNames(hits))}</p>`:''}
+    ${j.skills.length?`<div class="chips">${j.skills.slice(0,5).map(s=>`<span class="chip ${a.matched.includes(canonicalSkill(s))?'hit':''}">${E(s)}</span>`).join('')}${j.skills.length>5?`<span class="chip">+${j.skills.length-5} ${uiCopy('more','项')}</span>`:''}</div>`:''}
+  </button>`;
+}
 function jobsPage(){
-  const all = state.jobs.filter(j=>showDemo || !j.demo).map(j=>({j,hits:searchMatches(j,search)}))
-    .filter(row=>!search.trim() || row.hits.length).map(row=>({...row,a:assess(row.j,state.profile,state.config)}));
-  const hidden = all.filter(row=>row.a.excluded && !manuallyShownJobs.has(row.j.id));
-  const visible = all.filter(row=>!row.a.excluded || manuallyShownJobs.has(row.j.id))
+  const listed = state.jobs.filter(j=>showDemo || !j.demo).map(j=>({j,hits:searchMatches(j,search)}))
+    .filter(row=>!search.trim() || row.hits.length).map(row=>({...row,a:assess(row.j,state.profile,state.config)}))
+    .filter(matchesQuickJobFilters);
+  const hidden = listed.filter(row=>row.a.excluded && !manuallyShownJobs.has(row.j.id));
+  const visible = listed.filter(row=>!row.a.excluded || manuallyShownJobs.has(row.j.id))
     .sort((a,b)=>Number(a.a.blocked)-Number(b.a.blocked)||(b.a.score??-1)-(a.a.score??-1));
   const linked = routeJobId===selected && state.jobs.find(j=>j.id===selected);
   if (!linked && !visible.some(row=>row.j.id===selected)) selected=visible[0]?.j.id;
   const active = visible.find(row=>row.j.id===selected) || (linked && {j:linked,a:assess(linked,state.profile,state.config)});
-  return pageHead(tr("找到值得投入的机会"),tr("先核对资格，再看你的经历如何契合。排序分数只反映已知偏好。"),btn(tr("导入岗位"),'import-job','','primary'))+
-  (!state.profile.name?`<div class="notice"><span><b>${tr("从你的经历开始。")}</b>${tr(" 填写档案后，技能与偏好会参与排序。")}</span><div class="actions">${btn(tr("填写我的档案"),'go-profile','','small')}${btn(tr("使用虚构档案体验"),'load-demo','','small')}</div></div>`:'')+
-  `<div class="stats"><div class="stat"><span>${tr("当前可见岗位")}</span><div class="num">${visible.length}</div></div><div class="stat"><span>${tr("需要确认条件")}</span><div class="num">${visible.filter(x=>x.a.unknown).length}</div></div><div class="stat"><span>${tr("已收藏 / 跟进")}</span><div class="num">${Object.keys(state.records).length}</div></div></div>
-  <div class="filter-row"><input id="job-search" type="search" aria-label="${tr("搜索岗位")}" placeholder="${tr("搜索岗位、公司或技能")}" value="${E(search)}"><label class="check"><input type="checkbox" id="show-demo" ${showDemo?'checked':''}>${tr("显示虚构示例")}</label>${btn(tr("调整筛选与排序"),'go-settings','','small')}</div>
-  <div id="job-results"><p class="small-text dim" style="margin-bottom:14px">${all.length-visible.length?`${all.length-visible.length}${tr(" 条被你的筛选条件隐藏。 ")}`:''}${tr("虚构案例不代表真实招聘；导入岗位后请核对原始招聘说明。")}</p>
-  ${hidden.length?`<details class="section-gap"><summary>${dual('Show excluded jobs and reasons','查看被筛除的岗位及原因')} (${hidden.length})</summary>${hidden.map(({j,a})=>`<div class="source-line"><div><b>${E(j.title)}</b> · ${E(j.company)}<p>${E(a.reasons.join(' · '))}</p></div>${btn(dual('Show this job','显示此岗位'),'restore-hidden',`data-id="${E(j.id)}"`,'small')}</div>`).join('')}</details>`:''}
-  ${manuallyShownJobs.size?btn(dual('Reapply filters to all jobs','对全部岗位重新应用筛选'),'reapply-filters','','small'):''}
-  <div class="two-col"><div class="job-list">${visible.length?visible.map(({j,a,hits})=>`<button class="job-card ${selected===j.id?'selected':''}" data-action="select-job" data-id="${E(j.id)}" aria-pressed="${selected===j.id}"><div class="card-top"><div><p class="company">${E(j.company||tr("公司未填写"))}</p><h3>${E(j.title)}</h3></div><div class="score">${a.score===null?'—':a.score}<small>${tr("偏好排序 / 100")}</small></div></div><p class="meta">${E(j.location||tr("地点未说明"))} · ${a.paid==='yes'?tr("带薪"):a.paid==='no'?tr("无薪"):tr("报酬待确认")}</p><div class="chips">${j.demo?pill(tr("虚构示例")):pill(reviewBadge(j),'warn')}${pill(a.blocked?tr("存在硬性冲突"):`${a.unknown}${tr(" 项待确认")}`,a.blocked?'bad':'warn')}</div>${a.missing.length?`<p class="status gap">${E(dual('Required skill evidence missing: ','必需技能缺少证明：')+a.missing.join(', '))}</p>`:''}${hits.length?`<p class="help">${E(dual('Search matched: ','搜索命中：')+searchHitNames(hits))}</p>`:''}<div class="chips">${j.skills.slice(0,5).map(s=>`<span class="chip ${a.matched.includes(canonicalSkill(s))?'hit':''}">${E(s)}</span>`).join('')}${j.skills.length>5?`<span class="chip">+${j.skills.length-5} ${uiCopy('more','项')}</span>`:''}</div></button>`).join(''):`<div class="panel empty"><h3>${tr("没有符合当前筛选的岗位")}</h3><p>${tr("可以调整筛选，或导入新的招聘说明。")}</p>${btn(tr("导入岗位"),'import-job')}</div>`}</div>
-  <div class="panel detail-panel">${btn(uiCopy('Back to results','返回岗位列表'),'back-to-jobs','','small job-list-back')}${active?detail(active.j,active.a):tr("<div class=\"empty\">选择一个岗位查看条件与依据。</div>")}</div></div><p class="footer-note">${tr("学校用于教育经历与明确资格核对；不按学校声望或性别推断招聘偏好。这里的核对不保证面试、录取或工作授权。")}</p></div>`;
+  const hasSearchFilters=Boolean(search || quickJobFilters.size);
+  const onlyExamples=!state.jobs.some(j=>!j.demo);
+  const onboarding = !state.profile.name
+    ? `<div class="notice onboarding"><div><strong>${uiCopy('Make it yours or try an example','使用自己的经历，或先试示例')}</strong><p>${uiCopy('Add your profile for personal matches, or explore the checklist with fictional data.','填写个人档案查看匹配，也可以先用虚构资料体验条件核对。')}</p></div><div class="actions">${btn(tr('填写我的档案'),'go-profile','','small')}${btn(uiCopy('Try sample workspace','体验示例工作区'),'load-demo','','small')}</div></div>`
+    : sampleProfileNotice();
+  const add = btn(tr('导入岗位'),'import-job','','primary');
+  const noResults = `<div class="panel empty"><h3>${tr('没有符合当前筛选的岗位')}</h3>
+    <p>${hasSearchFilters ? uiCopy('Clear search and quick filters to see more jobs.','清除搜索和快捷筛选，查看其他岗位。') : !showDemo && onlyExamples
+      ? uiCopy('Add your first posting or turn sample jobs back on.','添加第一个岗位，或重新显示示例岗位。') : tr('可以调整筛选，或导入新的招聘说明。')}</p>
+    <div class="actions">${hasSearchFilters ? btn(uiCopy('Clear search and filters','清除搜索和筛选'),'clear-job-filters') : add}
+    ${!showDemo && onlyExamples ? btn(uiCopy('Show sample jobs','显示示例岗位'),'show-sample-jobs') : ''}</div></div>`;
+  return pageHead(tr('找到值得投入的机会'),tr('先核对资格，再看你的经历如何契合。排序分数只反映已知偏好。'),add)+
+    onboarding+
+    `<div class="filter-row job-searchbar"><input id="job-search" type="search" aria-label="${tr('搜索岗位')}" placeholder="${tr('搜索岗位、公司或技能')}" value="${E(search)}">
+      <details class="job-display-options"><summary class="btn small">${uiCopy('Options','显示选项')}</summary><div class="job-display-menu">
+        <label class="check"><input type="checkbox" id="show-demo" ${showDemo?'checked':''}>${tr('显示虚构示例')}</label>
+        ${btn(tr('调整筛选与排序'),'go-settings','','small')}</div></details>
+      <div class="quick-job-filters" role="group" aria-label="${uiCopy('Quick filters','快捷筛选')}">
+        ${quickJobChoices().map(([key,label])=>btn(label,'quick-job-filter',`data-filter="${key}" aria-pressed="${quickJobFilters.has(key)}"`,'small quick-filter')).join('')}
+      </div>
+    </div>
+    <div id="job-results">
+      <div class="stats job-stats"><span role="status"><strong>${visible.length}</strong> ${uiCopy(visible.length===1?'job shown':'jobs shown','个岗位')}</span><span><strong>${visible.filter(x=>x.a.unknown || x.a.blocked || x.a.missing.length).length}</strong> ${uiCopy('to review','个有待核对条件')}</span><span><strong>${Object.keys(state.records).length}</strong> ${uiCopy('tracked','个已跟踪')}</span></div>
+      <p class="small-text dim jobs-disclosure">${onlyExamples && showDemo ? uiCopy('Sample jobs are fictional. Add a posting from a company you want to apply to.','当前为虚构示例。可以添加自己想申请的真实岗位。') :
+        quickJobFilters.has('paid') || quickJobFilters.has('remote') ? uiCopy('Quick filters show only posts with confirmed pay or remote status.','快捷筛选只显示已确认薪资或远程状态的岗位。') : ''}</p>
+      ${hidden.length ? `<details class="excluded-jobs"><summary>${dual('Show excluded jobs and reasons','查看被筛除的岗位及原因')} (${hidden.length})</summary>${hidden.map(({j,a})=>`<div class="source-line"><div><b>${E(j.title)}</b> · ${E(j.company)}<p>${E(a.reasons.join(' · '))}</p></div>${btn(dual('Show this job','显示此岗位'),'restore-hidden',`data-id="${E(j.id)}"`,'small')}</div>`).join('')}</details>` : ''}
+      ${manuallyShownJobs.size?btn(dual('Reapply filters to all jobs','对全部岗位重新应用筛选'),'reapply-filters','','small'):''}
+      <div class="two-col ${active?'':'no-job-selected'}"><div class="job-list">${visible.length?visible.map(jobCard).join(''):noResults}</div>
+      <div class="panel detail-panel" ${active?'':'hidden'}>${active?btn(uiCopy('Back to results','返回岗位列表'),'back-to-jobs','','small job-list-back')+detail(active.j,active.a):''}</div></div>
+      <p class="footer-note">${tr('学校用于教育经历与明确资格核对；不按学校声望或性别推断招聘偏好。这里的核对不保证面试、录取或工作授权。')}</p>
+    </div>`;
 }
-function detail(j,a){return `<div class="panel-body"><div class="actions">${j.demo?pill(tr("教学案例")):pill(tr("岗位核对"))}${pill(a.blocked?tr("先处理硬性冲突"):tr("逐项确认后决定"),a.blocked?'bad':'blue')}</div><h2 class="detail-title" tabindex="-1">${E(j.title)}</h2><p class="dim small-text">${E(j.company)} · ${E(j.location||tr("地点未说明"))}</p><div class="actions section-gap">${safeURL(j.url)?`<a class="btn small" href="${E(safeURL(j.url))}" target="_blank" rel="noopener noreferrer">${tr("打开原始岗位 ↗")}</a>`:''}${btn(state.records[j.id]?tr("已在申请记录"):tr("收藏岗位"),'save-job',`data-id="${E(j.id)}"`)}${btn(tr("准备简历"),'resume-job',`data-id="${E(j.id)}"`,a.blocked||a.unknown||a.missing.length?'':'primary')}${btn(tr("核对 / 修改"),'edit-job',`data-id="${E(j.id)}"`,'small')}</div><div class="detail-section"><h3>${tr("资格与条件")}</h3>${j.evidence?`<details><summary>${dual('Overall review notes','整体核对记录')}</summary><p>${E(j.evidence)}</p></details>`:''}${a.checks.map(x=>`<div class="check-row"><span class="field">${E(x.field)}</span><div><span class="status ${x.status}">${{pass:tr("已确认"),fail:tr("冲突"),unknown:tr("待确认"),gap:tr("待补充")}[x.status]}</span>${E(x.detail)}${checkEvidence(x)}</div></div>`).join('')}</div><div class="detail-section"><h3>${tr("为什么排在这里？")}</h3><p>${E(scoreExplanation(a))}</p><p class="small-text">${tr("技能命中：")}${a.matched.length?E(a.matched.join(', ')):tr("暂无")}<br>${tr("兴趣命中：")}${a.interestHits.length?E(a.interestHits.join(', ')):tr("暂无")}</p><p class="reason">${tr("权重：技能 ")}${state.config.weights.skills}${tr(" · 兴趣 ")}${state.config.weights.interests}${tr(" · 地点 ")}${state.config.weights.location}${tr("。没有输入或数据的维度不计分；分数不是录取概率。")}</p></div><div class="detail-section"><details><summary>${tr("查看招聘说明全文")}</summary><p class="posting-text">${E(j.description)}</p></details><div class="actions section-gap"><details class="job-management"><summary>${uiCopy("Manage job","管理岗位")}</summary>${btn(tr("删除此岗位"),'delete-job',`data-id="${E(j.id)}"`,'small danger')}</details></div>${sourceDetails(j)}${j.checkedAt?`<p class="footer-note">${tr("接口获取 / 检查时间：")}${E(j.checkedAt)}${tr("。请在投递前打开原始页面确认。")}</p>`:''}</div></div>`;}
-function profilePage(){const p=state.profile;return pageHead(tr("把你做过的事，整理清楚"),tr("课程项目、研究和社团经历都可以记录。只填写能够确认的事实。"),btn(tr("使用虚构档案体验"),'load-demo'))+`<div class="notice neutral"><span>${tr("个人资料默认只在当前会话中使用。你可以在设置中启用本机保存，或导出备份。不会自动上传个人档案。")}</span></div><div class="config-grid"><section class="panel"><div class="panel-head"><h2>${tr("基本信息")}</h2></div><form id="profile-form" class="panel-body"><div class="form-grid">${input(tr("姓名"),'name',p.name)}${input(tr("电子邮箱"),'email',p.email,'email')}${input(tr("电话（可选）"),'phone',p.phone)}${input(tr("作品集 / 个人链接（可选）"),'links',p.links)}${input(tr("学校"),'school',p.school)}${input(tr("专业"),'major',p.major)}${educationControls(p)}${input(tr("预计毕业年份"),'graduation',p.graduation,'text',tr("例如 2028"))}${input(dual('Expected graduation month','预计毕业年月'),'graduationMonth',p.graduationMonth,'month')}${select(dual('Class standing','本科年级'),'classStanding',p.classStanding,Object.entries(standingLabels()))}${input(tr("所在地点"),'location',p.location,'text',dual('Current residence. Set job location in Settings.','当前居住地。求职地点可在设置中单独指定。'))}${input(tr("可工作时间"),'availability',p.availability,'text',tr("例如 2027 年 6–8 月，每周 30 小时"),true)}${input(dual('Available from','最早可开始日期'),'availableFrom',p.availableFrom,'date')}${input(dual('Available through','最晚可工作日期'),'availableTo',p.availableTo,'date')}${input(dual('Maximum hours per week','每周最多可工作时数'),'weeklyHours',p.weeklyHours,'number')}${textarea(tr("已具备的技能"),'skills',p.skills,tr("用逗号分隔，例如 Python, Excel, Research。匹配使用这里已确认的技能。"))}${candidateControls(p,state.config)}</div><div class="form-footer"><span class="help">${tr("改完后点击保存。")}</span><button class="btn primary" type="submit">${tr("保存档案")}</button></div></form></section><section class="panel"><div class="panel-head"><h2>${tr("经历库 ")}<span class="dim">${p.experiences.length}</span></h2>${btn(tr("添加经历"),'new-experience','','small')}</div><div class="panel-body">${p.experiences.length?p.experiences.map(e=>`<article class="experience"><h3>${E(e.title)}</h3><div class="meta">${E(e.organization)} · ${E(e.dates)}</div><p>${E(e.description)}</p><div class="actions">${btn(tr("编辑"),'edit-experience',`data-id="${E(e.id)}"`,'small')}${btn(tr("删除"),'delete-experience',`data-id="${E(e.id)}"`,'small danger')}</div></article>`).join(''):tr("<div class=\"empty\"><h3>从一个真实项目开始</h3><p>你负责了什么？用了什么方法？留下了什么成果？</p></div>")}</div></section></div>`;}
+function detail(j,a){
+  const counts = Object.fromEntries(['fail','gap','unknown','pass'].map(status=>[status,a.checks.filter(c=>c.status===status).length]));
+  const needsReview = a.blocked || a.unknown || a.missing.length;
+  const edit = btn(uiCopy('Review requirements','核对要求'),'edit-job',`data-id="${E(j.id)}" data-section="job-requirements"`,needsReview?'primary':'');
+  const resume = btn(tr('准备简历'),'resume-job',`data-id="${E(j.id)}"`,needsReview?'':'primary');
+  const save = Object.hasOwn(state.records,j.id)
+    ? btn(uiCopy('Open in tracker','查看申请记录'),'open-job-record',`data-id="${E(j.id)}"`)
+    : btn(tr('收藏岗位'),'save-job',`data-id="${E(j.id)}"`);
+  const source = safeURL(j.url)?`<a class="btn small" href="${E(safeURL(j.url))}" target="_blank" rel="noopener noreferrer">${tr('打开原始岗位 ↗')}</a>`:'';
+  const statusLabel = {pass:tr('已确认'),fail:tr('冲突'),unknown:tr('待确认'),gap:tr('待补充')};
+  const statusClass = {pass:'good',fail:'bad',unknown:'warn',gap:'warn'};
+  const checks = [...a.checks].sort((first,second)=>['fail','gap','unknown','pass'].indexOf(first.status)-['fail','gap','unknown','pass'].indexOf(second.status));
+  return `<div class="panel-body job-detail-body"><div class="actions">${j.demo?pill(tr('教学案例')):pill(tr('岗位核对'))}</div>
+    <h2 class="detail-title" tabindex="-1">${E(j.title)}</h2><p class="dim small-text">${E([j.company,j.location||tr('地点未说明')].filter(Boolean).join(' · '))}</p>
+    <div class="job-next-step ${a.blocked?'job-conflict':''}"><strong>${a.blocked?uiCopy('Resolve the conflict first','先处理已知冲突'):
+      needsReview?uiCopy('Review outstanding requirements','先核对未确认的要求'):uiCopy('Requirements reviewed','条件已核对')}</strong>
+    <div class="chips">${Object.keys(counts).filter(status=>counts[status]).map(status=>pill(counts[status]+' '+statusLabel[status],statusClass[status])).join('')}</div></div>
+    <div class="actions job-detail-actions">${needsReview?edit+resume:resume+edit}${save}${source}</div>
+    <div class="detail-section"><h3>${tr('资格与条件')}</h3>${j.evidence?`<details><summary>${dual('Overall review notes','整体核对记录')}</summary><p>${E(j.evidence)}</p></details>`:''}
+    ${checks.map(x=>`<div class="check-row"><span class="field">${E(x.field)}</span><div>${pill(statusLabel[x.status],statusClass[x.status])}<p class="condition-detail">${E(x.detail)}</p>${checkEvidence(x)}</div></div>`).join('')}</div>
+    <details class="detail-section"><summary>${tr('为什么排在这里？')}</summary><p>${E(scoreExplanation(a))}</p><p class="small-text">${tr('技能命中：')}${a.matched.length?E(a.matched.join(', ')):tr('暂无')}<br>${tr('兴趣命中：')}${a.interestHits.length?E(a.interestHits.join(', ')):tr('暂无')}</p>
+    <p class="reason">${tr('权重：技能 ')}${state.config.weights.skills}${tr(' · 兴趣 ')}${state.config.weights.interests}${tr(' · 地点 ')}${state.config.weights.location}${tr('。没有输入或数据的维度不计分；分数不是录取概率。')}</p></details>
+    <div class="detail-section"><details><summary>${tr('查看招聘说明全文')}</summary><p class="posting-text">${E(j.description)}</p></details>
+      <div class="actions section-gap"><details class="job-management"><summary>${uiCopy('Manage job','管理岗位')}</summary>
+      ${btn(uiCopy('Edit posting','编辑岗位信息'),'edit-job',`data-id="${E(j.id)}"`,'small')}${btn(tr('删除此岗位'),'delete-job',`data-id="${E(j.id)}"`,'small danger')}</details></div>
+      ${sourceDetails(j)}${j.checkedAt?`<p class="footer-note">${tr('接口获取 / 检查时间：')}${E(j.checkedAt)}${tr('。请在投递前打开原始页面确认。')}</p>`:''}</div></div>`;
+}
+
+function disclosure(id, title, content, open=false) {
+  return `<details class="form-disclosure" id="${id}" ${open?'open':''}><summary>${title}</summary><div class="form-grid">${content}</div></details>`;
+}
+function profilePage() {
+  const p=state.profile;
+  const optionalEducation=educationControls(p)+input(dual('Expected graduation month','预计毕业年月'),'graduationMonth',p.graduationMonth,'month')+
+    select(dual('Class standing','本科年级'),'classStanding',p.classStanding,Object.entries(standingLabels()));
+  const availability=input(tr('所在地点'),'location',p.location,'text',dual('Current residence. Set job location in Settings.','当前居住地。求职地点可在设置中单独指定。'))+
+    input(tr('可工作时间'),'availability',p.availability,'text',tr('例如 2027 年 6–8 月，每周 30 小时'),true)+
+    input(dual('Available from','最早可开始日期'),'availableFrom',p.availableFrom,'date')+
+    input(dual('Available through','最晚可工作日期'),'availableTo',p.availableTo,'date')+
+    input(dual('Maximum hours per week','每周最多可工作时数'),'weeklyHours',p.weeklyHours,'number');
+  const experiences=p.experiences.length?p.experiences.map(e=>`<article class="experience"><h3>${E(e.title)}</h3>
+    <div class="meta">${E([e.organization,e.dates].filter(Boolean).join(' · '))}</div><p>${E(e.description)}</p>
+    <div class="actions">${btn(tr('编辑'),'edit-experience',`data-id="${E(e.id)}"`,'small')}${btn(tr('删除'),'delete-experience',`data-id="${E(e.id)}"`,'small danger')}</div></article>`).join('')
+    :`<div class="empty"><h3>${uiCopy('Start with one project','从一个项目开始')}</h3><p>${uiCopy('Coursework counts. Describe what you did, how you did it and what you delivered.','课堂项目也算。记录你做了什么、用了什么方法，以及完成了什么。')}</p>
+      ${btn(tr('添加经历'),'new-experience','','primary')}</div>`;
+  return pageHead(tr('把你做过的事，整理清楚'),tr('课程项目、研究和社团经历都可以记录。只填写能够确认的事实。'),!isSampleProfile()&&!p.name&&!p.experiences.length?btn(tr('使用虚构档案体验'),'load-demo'):'')+
+    sampleProfileNotice()+`<div class="notice neutral profile-privacy"><span>${tr('个人资料默认只在当前会话中使用。你可以在设置中启用本机保存，或导出备份。不会自动上传个人档案。')}</span>
+      ${btn(uiCopy('Storage options','保存选项'),'storage-options','','small')}</div>
+    <div class="config-grid profile-grid"><section class="panel"><div class="panel-head"><h2>${tr('基本信息')}</h2>
+      <button class="btn primary" type="submit" form="profile-form">${tr('保存档案')}</button></div>
+    <form id="profile-form" class="panel-body">
+      <p class="help profile-start">${uiCopy('Start with the details you know. You can fill out the rest later.','先填知道的信息，其他内容可以以后再补。')}</p>
+      <div class="form-grid">
+        ${input(tr('姓名'),'name',p.name)}${input(tr('学校'),'school',p.school)}
+        ${input(tr('专业'),'major',p.major)}${input(tr('预计毕业年份'),'graduation',p.graduation,'text',tr('例如 2028'))}
+        ${textarea(tr('已具备的技能'),'skills',p.skills,tr('用逗号分隔，例如 Python, Excel, Research。匹配使用这里已确认的技能。'))}
+        ${candidateControls(p,state.config)}
+      </div>
+      ${disclosure('profile-education',uiCopy('More education details','更多教育信息'),optionalEducation)}
+      ${disclosure('profile-contact',uiCopy('Resume contact details','简历联系方式'),
+        input(tr('电子邮箱'),'email',p.email,'email')+input(tr('电话（可选）'),'phone',p.phone)+input(tr('作品集 / 个人链接（可选）'),'links',p.links))}
+      ${disclosure('profile-availability',uiCopy('Location & availability','地点和可工作时间'),availability)}
+      <div class="form-footer"><span class="help">${tr('改完后点击保存。')}</span></div>
+    </form></section>
+    <section class="panel"><div class="panel-head"><h2>${tr('经历库 ')}<span class="dim">${p.experiences.length}</span></h2>${p.experiences.length?btn(tr('添加经历'),'new-experience','','small'):''}</div>
+    <div class="panel-body">${experiences}</div></section></div>`;
+}
 let resumeFullSize = false;
 let paperObserver;
 function currentResumeContext(jobId = resumeJob) {
@@ -261,21 +381,49 @@ function storeResumeDraft(draft) {
   persist();
 }
 function resumePage() {
-  const job = state.jobs.find(row=>row.id===resumeJob) || state.jobs[0];
+  const requested = readRoute(location.hash).id;
+  const options = state.jobs.filter(row=>showDemo || !row.demo || row.id===requested);
+  const job = options.find(row=>row.id===resumeJob) || options[0];
   if (!job) {
     selectedExps = []; resumeJob=null;
-    return pageHead(tr('一页简历'),resText('Choose a job to create its first draft.','选择岗位后即可建立该岗位的简历草稿。'),btn(tr('岗位工作台'),'go-jobs'));
+    return pageHead(tr('一页简历'),resText('Choose a job to create its first draft.','选择岗位后即可建立该岗位的简历草稿。'),btn(tr('岗位工作台'),'go-jobs'))+
+      `<div class="panel empty"><h2>${resText('No target job yet','还没有目标岗位')}</h2><p>${resText('Add a posting first, or show the fictional jobs to try the builder.','先添加一个岗位，或显示虚构岗位来体验简历编辑器。')}</p>
+        <div class="actions">${btn(tr('岗位工作台'),'go-jobs','','primary')}${!showDemo&&state.jobs.some(row=>row.demo)?btn(uiCopy('Show sample jobs','显示示例岗位'),'show-sample-jobs'):''}</div></div>`;
   }
   resumeJob=job.id;
   const context = currentResumeContext();
-  const {draft, material} = context;
+  const {draft, material, stale} = context;
+  const ready = Boolean(material.profile.name.trim() && material.experiences.length);
+  const canExport = ready && !hasStaleResumeChoices(stale);
+  const exportAttributes = canExport ? '' : 'disabled';
+  const savedVersions=state.records[job.id]?.resumeVersions?.length || 0;
   selectedExps = material.experiences.map(row => row.id);
-  const jobSelect = select(tr('目标岗位'),'resumeJob',resumeJob,state.jobs.map(x=>[x.id,x.title+(x.demo?tr('（示例）'):'')]));
+  const jobSelect = select(tr('目标岗位'),'resumeJob',resumeJob,options.map(x=>[x.id,x.title+(x.demo?tr('（示例）'):'')]));
   const template = select(tr('简历模板'),'resumeTemplate',draft.template,[['classic',tr('Classic · 经典衬线')],['compact',tr('Compact · 紧凑无衬线')]]);
   const note = resText('Selections, order and wording are scoped to this job.','勾选、顺序和已核对的改写都保存在当前岗位草稿中。');
-  return pageHead(tr('一页简历'),note,btn(tr('保存版本'),'save-resume')+btn(tr('打印 / 保存 PDF'),'print-resume','','primary'))
-    + `<div class="resume-layout"><div class="resume-controls"><section class="panel"><div class="panel-head"><h2>${tr('这次申请')}</h2></div><div class="panel-body spaced">${jobSelect}${template}${resumeNotes(context)}${btn(tr('修改姓名与经历'),'go-profile','','small')}</div></section>${resumeChoices(context)}${renderResumeAI()}</div><div style="min-width:0"><div id="resume-overflow" class="notice neutral small-text" role="status"></div><label class="check resume-scale-control"><input type="checkbox" data-paper-scale ${resumeFullSize?'checked':''}>${resText('View at 100%','按原尺寸预览')}</label><div id="resume-output" class="resume-preview resume-canvas print-target"></div><p class="footer-note">${resText('Print on Letter at 100% with browser headers and footers off.','打印时选择 Letter、缩放 100%，并关闭浏览器页眉页脚。')}</p></div></div>`;
+  const emptyCopy = !material.profile.name.trim()
+    ? resText('Add your name and at least one experience to see a useful preview and export it.','填写姓名并添加至少一段经历，即可查看和导出你的简历。')
+    : resText('Choose at least one experience to unlock the preview and export.','选择至少一段经历，即可查看和导出简历。');
+  const sampleNotice = sampleProfileNotice() || (material.profile.sample ? `<p class="notice sample-profile">${uiCopy('This draft uses a saved fictional profile. Replace it before using the resume for a real application.','此草稿使用已保存的虚构档案。用于实际申请前请切换到自己的档案。')}</p>` : '');
+  return pageHead(tr('一页简历'),note,btn(tr('保存版本'),'save-resume',exportAttributes)+btn(tr('打印 / 保存 PDF'),'print-resume',exportAttributes,'primary'))+
+    sampleNotice+
+    `<div class="resume-shortcuts actions">${btn(resText('Jump to preview','跳到简历预览'),'resume-jump','data-target="resume-preview-title" aria-controls="resume-preview-title"','small')}
+      ${savedVersions ? btn(resText('Saved versions','已保存版本')+' ('+savedVersions+')','versions',`data-id="${E(job.id)}"`,'small') : ''}</div>
+    <div class="resume-layout"><div class="resume-controls"><section class="panel">
+      <div class="panel-head"><h2 id="resume-edit-title" tabindex="-1">${tr('这次申请')}</h2></div><div class="panel-body spaced">${jobSelect}${template}${resumeNotes(context)}
+      ${btn(tr('修改姓名与经历'),'go-profile','','small')}</div></section>${resumeChoices(context)}${renderResumeAI()}</div>
+    <section class="resume-preview-column" aria-labelledby="resume-preview-title">
+      <div class="resume-preview-heading"><h2 id="resume-preview-title" tabindex="-1">${resText('Resume preview','简历预览')}</h2>
+      ${btn(resText('Back to editing','返回编辑'),'resume-jump','data-target="resume-edit-title" aria-controls="resume-edit-title"','small resume-edit-jump')}</div>
+      ${ready ? `<div id="resume-overflow" class="notice neutral small-text" role="status"></div>
+        <label class="check resume-scale-control"><input type="checkbox" data-paper-scale ${resumeFullSize?'checked':''}>${resText('View at 100%','按原尺寸预览')}</label>
+        <div id="resume-output" class="resume-preview resume-canvas print-target"></div>
+        <p class="footer-note">${resText('Print on Letter at 100% with browser headers and footers off.','打印时选择 Letter、缩放 100%，并关闭浏览器页眉页脚。')}</p>`
+      : `<div class="panel empty"><h3>${resText('Your draft is not ready yet','简历还未准备好')}</h3><p>${emptyCopy}</p>
+        ${btn(tr('修改姓名与经历'),'go-profile','','small')}</div>`}
+    </section></div>`;
 }
+
 function mountResumePaper() {
   paperObserver?.disconnect();
   const canvas = document.getElementById('resume-output');
@@ -321,15 +469,25 @@ function educationModal(index) {
 }
 
 const trackerFilters = {...DEFAULT_TRACKER_FILTERS};
+let trackerFiltersOpen=false;
 function trackerPage() {
+  const count=Object.keys(state.records).length;
   return pageHead(tr('申请记录'),tr('这里记录你手动更新的进度，不会向招聘方自动投递。'))
-    + '<section class="panel">' + (Object.keys(state.records).length ? trackerControls(trackerFilters) : '')
-    + '<div id="tracker-results">' + trackerResults(state.jobs,state.records,trackerFilters) + '</div></section>';
+    + (count?`<div id="tracker-highlights">${trackerHighlights(state.jobs,state.records,trackerFilters)}</div>`:'')
+    + `<section class="panel">
+      ${count?`<details class="tracker-filter-panel" id="tracker-filter-panel" ${trackerFiltersOpen?'open':''}>
+        <summary>${uiCopy('Search, filter & sort','搜索、筛选和排序')}</summary>${trackerControls(trackerFilters)}</details>`:''}
+      <div id="tracker-results">${trackerResults(state.jobs,state.records,trackerFilters)}</div></section>`;
 }
 function refreshTrackerResults() {
   const results = document.getElementById('tracker-results');
   if (results) results.innerHTML = trackerResults(state.jobs,state.records,trackerFilters);
+  const highlights=document.getElementById('tracker-highlights');
+  if(highlights)highlights.innerHTML=trackerHighlights(state.jobs,state.records,trackerFilters);
 }
+document.addEventListener('toggle',event=>{
+  if(event.target.id==='tracker-filter-panel' && event.target.isConnected)trackerFiltersOpen=event.target.open;
+},true);
 function presetControls(config) {
   const names = {balanced:tr("通用实习"),research:tr("研究与政策"),community:tr("社团与运营")};
   const active = Object.keys(PRESETS).find(key => Object.entries(PRESETS[key]).every(([field, value]) =>
@@ -370,7 +528,65 @@ function handleFormError(form, error) {
   const field = error.field || errors.find(([key]) => tr(key) === message)?.[1];
   showFormError(form, message, field);
 }
-function jobModal(j=null){const x=j||draftJob('');modal(j?tr("核对与修改岗位"):tr("导入一条岗位"),`<form id="job-form" data-id="${E(j?.id||'')}"><div class="form-grid">${input(tr("岗位名称"),'title',x.title)}${input(tr("公司 / 机构"),'company',x.company)}${input(tr("原始岗位链接（可选）"),'url',x.url,'url')}${input(tr("地点"),'location',x.location)}${textarea(tr("招聘说明原文"),'description',x.description,tr("请保留完整条件，系统不会自动将关键词推断成硬性资格。"))}<div class="full">${btn(tr("从原文提取技能关键词"),'extract-skills','','small')}<p class="help">${tr("仅提取常见技能词；必需 / 加分性质请依据原文确认。")}</p></div><div id="skill-evidence" class="full"></div>${dictionaryInfo(state.config.customSkills)}${input(tr("提及的技能"),'skills',x.skills?.join(', '),'text',tr("逗号分隔，参与偏好排序"))}${input(tr("明确必需的技能"),'requiredSkills',x.requiredSkills?.join(', '),'text',tr("原文没有明确要求时留空"))}${select(tr("明确接受本科生"),'undergraduate',x.undergraduate,yesNo())}${input(tr("专业关键词（可选）"),'majorTerms',x.majorTerms)}${input(tr("毕业年份下限（可选）"),'gradMin',x.gradMin,'number')}${input(tr("毕业年份上限（可选）"),'gradMax',x.gradMax,'number')}${input(dual('Earliest graduation month','毕业年月下限'),'gradMinMonth',x.gradMinMonth,'month')}${input(dual('Latest graduation month','毕业年月上限'),'gradMaxMonth',x.gradMaxMonth,'month')}${select(dual('Required class standing','所需本科年级'),'classStanding',x.classStanding,Object.entries(standingLabels()))}${input(dual('Start date','岗位开始日期'),'startDate',x.startDate,'date')}${input(dual('End date','岗位结束日期'),'endDate',x.endDate,'date')}${input(dual('Required weekly hours','岗位每周所需时数'),'hoursPerWeek',x.hoursPerWeek,'number')}${select(tr("带薪"),'paid',x.paid,yesNo())}${select(tr("远程"),'remote',x.remote,yesNo())}${textarea(tr("资格判断的原文依据"),'evidence',x.evidence,tr("复制支持上述条件的招聘原句。"))}${textarea(tr("工作授权 / 赞助原文（可选）"),'workAuthNote',x.workAuthNote,tr("只记录原文，不根据雇主历史推定当前岗位资格。"))}${qualificationFields(x,{input,textarea,select})}${legacyReviewControl(x)}${select(tr("招聘状态"),'status',x.status,[['unknown',tr("未确认 / 尚未发现关闭")],['closed',tr("已关闭")]])}</div><div class="form-footer"><span class="help">${tr("未核对条件保持“待确认”。")}</span><button class="btn primary" type="submit">${tr("保存岗位")}</button></div></form><div class="detail-section"><p class="small-text dim">${tr("也支持导入项目格式的 JSON 岗位数组。")}</p>${btn(tr("导入岗位 JSON"),'import-jobs-json','','small')}</div>`);document.querySelector('[name=title]').required=true;document.querySelector('[name=description]').required=true;}
+function jobModal(j=null, section='') {
+  const x=j||draftJob('');
+  const skills = `<div class="full">${btn(tr('从原文提取技能关键词'),'extract-skills','','small')}
+    <p class="help">${tr('仅提取常见技能词；必需 / 加分性质请依据原文确认。')}</p></div><div id="skill-evidence" class="full"></div>
+    ${dictionaryInfo(state.config.customSkills)}
+    ${input(tr('提及的技能'),'skills',x.skills?.join(', '),'text',tr('逗号分隔，参与偏好排序'))}
+    ${input(tr('明确必需的技能'),'requiredSkills',x.requiredSkills?.join(', '),'text',tr('原文没有明确要求时留空'))}`;
+  const requirements = select(tr('明确接受本科生'),'undergraduate',x.undergraduate,yesNo())+input(tr('专业关键词（可选）'),'majorTerms',x.majorTerms)
+    +input(tr('毕业年份下限（可选）'),'gradMin',x.gradMin,'number')+input(tr('毕业年份上限（可选）'),'gradMax',x.gradMax,'number')
+    +input(dual('Earliest graduation month','毕业年月下限'),'gradMinMonth',x.gradMinMonth,'month')+input(dual('Latest graduation month','毕业年月上限'),'gradMaxMonth',x.gradMaxMonth,'month')
+    +select(dual('Required class standing','所需本科年级'),'classStanding',x.classStanding,Object.entries(standingLabels()))
+    +input(dual('Start date','岗位开始日期'),'startDate',x.startDate,'date')+input(dual('End date','岗位结束日期'),'endDate',x.endDate,'date')
+    +input(dual('Required weekly hours','岗位每周所需时数'),'hoursPerWeek',x.hoursPerWeek,'number')+select(tr('带薪'),'paid',x.paid,yesNo())
+    +select(tr('远程'),'remote',x.remote,yesNo())+select(tr('招聘状态'),'status',x.status,[['unknown',tr('未确认 / 尚未发现关闭')],['closed',tr('已关闭')]])
+    +textarea(tr('资格判断的原文依据'),'evidence',x.evidence,tr('复制支持上述条件的招聘原句。'))
+    +textarea(tr('工作授权 / 赞助原文（可选）'),'workAuthNote',x.workAuthNote,tr('只记录原文，不根据雇主历史推定当前岗位资格。'));
+  const reviewing=section==='job-requirements';
+  modal(j?tr('核对与修改岗位'):tr('导入一条岗位'),`<form id="job-form" data-id="${E(j?.id||'')}">
+    <p class="help job-form-intro">${j ? uiCopy('Use the posting to confirm conditions. Unverified details stay unknown.','以原始招聘说明为准。尚未核对的条件会保留为未知。') : uiCopy('Only a title and the posting text are needed to start. You can review the requirements after saving.','先填写岗位名称和招聘说明即可保存，之后可以再核对资格要求。')}</p>
+    <div class="actions job-draft-note" aria-live="polite" hidden><span class="help">${uiCopy('Unsaved draft · kept in this tab','未保存草稿 · 仅保留在本标签页')}</span>
+      ${btn(uiCopy('Discard draft','放弃草稿'),'discard-job-draft',`data-id="${E(j?.id||'')}" data-section="${E(section||'')}"`,'small')}</div>
+    <div class="form-grid">${input(tr('岗位名称'),'title',x.title)}${input(tr('公司 / 机构'),'company',x.company)}
+      ${textarea(tr('招聘说明原文'),'description',x.description,tr('请保留完整条件，系统不会自动将关键词推断成硬性资格。'))}
+      ${input(tr('原始岗位链接（可选）'),'url',x.url,'url')}${input(tr('地点'),'location',x.location)}</div>
+    ${disclosure('job-skills',uiCopy('Skills mentioned in the posting','岗位提及的技能'),skills)}
+    ${disclosure('job-requirements',uiCopy('Eligibility & work conditions','资格和工作条件'),requirements,reviewing)}
+    ${disclosure('job-review-evidence',uiCopy('Review evidence by condition','按条件记录核对证据'),qualificationFields(x,{input,textarea,select})+legacyReviewControl(x),reviewing)}
+    <div class="form-footer"><span class="help">${tr('未核对条件保持“待确认”。')}</span><button class="btn primary" type="submit">${tr('保存岗位')}</button></div>
+  </form><div class="detail-section batch-import">${btn(tr('导入岗位 JSON'),'import-jobs-json','','small')}</div>`);
+  const form=document.getElementById('job-form');
+  form.elements.title.required=true;
+  form.elements.description.required=true;
+  const restored=jobFormDrafts.get(form.dataset.id);
+  if(restored) {
+    for(const [name,value] of restored) {
+      const field=form.elements.namedItem(name);
+      if(!field) continue;
+      if(field.type==='checkbox')field.checked=value;else field.value=value;
+      for(let details=field.closest('details');details;details=details.parentElement?.closest('details'))details.open=true;
+    }
+    form.querySelector('.job-draft-note').hidden=false;
+  }
+  if(reviewing) document.querySelector('#job-requirements > summary').focus();
+  else form.elements.title.focus();
+}
+function captureJobDraft({target:field}) {
+  const form=field.form;
+  if(form?.id!=='job-form' || !field.name)return;
+  const initial=field.type==='checkbox'?field.defaultChecked:field.tagName==='SELECT'
+    ?([...field.options].find(option=>option.defaultSelected)||field.options[0])?.value:field.defaultValue;
+  const current=field.type==='checkbox'?field.checked:field.value;
+  const draft=jobFormDrafts.get(form.dataset.id)||new Map();
+  if(initial===current)draft.delete(field.name);else draft.set(field.name,current);
+  if(draft.size)jobFormDrafts.set(form.dataset.id,draft);else jobFormDrafts.delete(form.dataset.id);
+  form.querySelector('.job-draft-note').hidden=!draft.size;
+}
+document.addEventListener('input',captureJobDraft);
+document.addEventListener('change',captureJobDraft);
+
 function experienceModal(e=null){modal(e?tr("编辑经历"):tr("添加真实经历"),`<form id="experience-form" data-id="${E(e?.id||'')}"><div class="form-grid">${input(tr("经历 / 项目标题"),'title',e?.title)}${input(tr("机构 / 课程"),'organization',e?.organization)}${input(tr("日期"),'dates',e?.dates)}${input(tr("用到的技能"),'skills',e?.skills)}${textarea(tr("你实际做过什么"),'description',e?.description,tr("每行一条。英文简历请填写英文描述；不确定的数据不要填。"))}</div><div class="form-footer"><span class="help">${tr("这里的原文会用于默认简历。")}</span><button class="btn primary">${tr("保存经历")}</button></div></form>`);document.querySelector('[name=title]').required=true;document.querySelector('[name=description]').required=true;}
 function addRecord(id) {
   if (!Object.hasOwn(state.records,id)) state.records[id]=newRecord();
@@ -394,6 +610,7 @@ function extract(){
   const declined = new Set(evidence.filter(item=>item.kind==='notRequired').map(item=>canonicalSkill(item.skill)));
   const retained = splitSkills(form.elements.skills.value).filter(skill=>!declined.has(canonicalSkill(skill)));
   form.elements.skills.value = distinctSkillLabels([...retained,...positive]).join(', ');
+  captureJobDraft({target:form.elements.skills});
   document.getElementById('skill-evidence').innerHTML = evidenceList(evidence);
   toast(tr('已提取常见技能。请人工核对要求性质和遗漏。'));
 }
@@ -407,7 +624,7 @@ function refreshJobSearch(input) {
   }
   const template = document.createElement('template');
   template.innerHTML = jobsPage();
-  for (const selector of ['.stats','#job-results']) document.querySelector(selector).replaceWith(template.content.querySelector(selector));
+  document.querySelector('#job-results').replaceWith(template.content.querySelector('#job-results'));
 }
 document.addEventListener('input', event => {
   if (event.target.id === 'job-search' && !event.isComposing) refreshJobSearch(event.target);
@@ -429,11 +646,15 @@ function applyRoute(entry, context = {}) {
   }
   if (typeof context.search === 'string') search = context.search;
   if (typeof context.showDemo === 'boolean') showDemo = context.showDemo;
+  if (Array.isArray(context.quickJobFilters)) {
+    quickJobFilters.clear();
+    for (const key of context.quickJobFilters) if (quickJobChoices().some(([choice])=>choice===key)) quickJobFilters.add(key);
+  }
   if (view === 'resume') selectedExps = null;
   shell();
 }
 function saveHistoryPosition() {
-  history.replaceState({...history.state, search, showDemo, y: window.scrollY,
+  history.replaceState({...history.state, search, showDemo, quickJobFilters:[...quickJobFilters], y: window.scrollY,
     focus: focusToken(document.activeElement)}, '', location.href);
 }
 function navigate(page, id = null) {
@@ -448,7 +669,10 @@ function navigate(page, id = null) {
   if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
   window.scrollTo(0, 0);
 }
-function toView(page) { navigate(page, page === 'resume' ? resumeJob : null); }
+function toView(page) {
+  const active=page==='resume' && state.jobs.find(row=>row.id===resumeJob);
+  navigate(page, active && (showDemo || !active.demo) ? active.id : null);
+}
 function openJob(id) { navigate('jobs', id); }
 function syncResumeRoute(id) {
   if (view === 'resume' && location.hash !== routeHash('resume', id)) {
@@ -625,11 +849,26 @@ async function handleAction(action,el){const id=el.dataset.id;
   if(action==='close'){close();return;}
   if(action.startsWith('go-')){toView(action.slice(3));return;}
   switch(action){
+    case 'skip-content':document.getElementById('main-content')?.focus();break;
+    case 'resume-jump':{
+      const destination=document.getElementById(el.dataset.target);
+      destination?.focus({preventScroll:true});
+      destination?.scrollIntoView({block:'start'});
+      break;
+    }
     case 'select-job':openJob(id);break;
     case 'back-to-jobs':backToJobs();break;
     case 'import-job':jobModal();break;
-    case 'edit-job':jobModal(state.jobs.find(j=>j.id===id));break;
+    case 'edit-job':jobModal(state.jobs.find(j=>j.id===id),el.dataset.section);break;
+    case 'discard-job-draft':jobFormDrafts.delete(id);jobModal(state.jobs.find(j=>j.id===id),el.dataset.section);break;
     case 'extract-skills':extract();break;
+    case 'quick-job-filter':{
+      const key=el.dataset.filter;
+      if(quickJobFilters.has(key))quickJobFilters.delete(key);else quickJobFilters.add(key);
+      shell();break;
+    }
+    case 'clear-job-filters':search='';quickJobFilters.clear();navigate('jobs');document.getElementById('job-search')?.focus();break;
+    case 'show-sample-jobs':showDemo=true;shell();document.getElementById('job-search')?.focus();break;
     case 'restore-hidden':manuallyShownJobs.add(id);openJob(id);break;
     case 'reapply-filters':manuallyShownJobs.clear();navigate('jobs');break;
     case 'confirm-skill':{
@@ -647,13 +886,16 @@ async function handleAction(action,el){const id=el.dataset.id;
       break;
     }
     case 'save-job':addRecord(id);persist();shell();toast(tr("已加入申请记录"));break;
-    case 'resume-job':resumeJob=id;selectedExps=null;toView('resume');break;
+    case 'open-job-record':toView('tracker');if(state.records[id])modal(state.jobs.find(j=>j.id===id).title,recordDetails(state.jobs.find(j=>j.id===id),state.records[id]));break;
+    case 'resume-job':resumeJob=id;selectedExps=null;navigate('resume',id);break;
     case 'new-experience':experienceModal();break;
     case 'edit-experience':experienceModal(state.profile.experiences.find(e=>e.id===id));break;
     case 'load-demo':confirmAction(tr("加载虚构档案"),tr("这会替换当前个人档案与经历库。示例不代表你的真实经历；请勿直接用于投递。"),'demo');break;
-    case 'confirm-demo':delete state.formDrafts['profile-form'];state.profile=structuredClone(DEMO_PROFILE);selectedExps=null;persist();shell();toast(tr("已载入虚构档案，请勿直接投递。"));break;
+    case 'confirm-demo':delete state.formDrafts['profile-form'];state.profile={...structuredClone(DEMO_PROFILE),sample:true};selectedExps=null;persist();shell();toast(tr("已载入虚构档案，请勿直接投递。"));break;
+    case 'clear-demo':confirmAction(uiCopy('Clear sample profile?','清除虚构档案？'),uiCopy('This clears the active profile, its experience library and any edits you made in the sample. Saved resume versions and tracked jobs are kept.','这会清除当前档案、经历库和体验中填写的改动。已保存的简历版本和跟踪记录会保留。'),'clear-demo');break;
+    case 'confirm-clear-demo':if(isSampleProfile()){delete state.formDrafts['profile-form'];state.profile=structuredClone(EMPTY_PROFILE);selectedExps=null;persist();toView('profile');}break;
     case 'delete-job':confirmAction(tr("删除岗位"),tr("同时移除此岗位的申请记录与简历版本。"),'delete-job',id);break;
-    case 'confirm-delete-job':state.jobs=state.jobs.filter(j=>j.id!==id);delete state.records[id];if(state.resumeDrafts)delete state.resumeDrafts[id];persist();shell();break;
+    case 'confirm-delete-job':jobFormDrafts.delete(id);state.jobs=state.jobs.filter(j=>j.id!==id);delete state.records[id];if(state.resumeDrafts)delete state.resumeDrafts[id];persist();shell();break;
     case 'delete-experience':confirmAction(tr("删除经历"),tr("此操作删除经历库条目，已保存的简历版本仍保留原文。"),'delete-experience',id);break;
     case 'confirm-delete-experience':state.profile.experiences=state.profile.experiences.filter(e=>e.id!==id);selectedExps=null;persist();shell();break;
     case 'open-tracked-job':close();openJob(id);break;
@@ -665,7 +907,8 @@ async function handleAction(action,el){const id=el.dataset.id;
       else modal(job.title,recordDetails(job,record));
       break;
     }
-    case 'clear-tracker':Object.assign(trackerFilters,DEFAULT_TRACKER_FILTERS);shell();document.getElementById('tracker-search')?.focus();break;
+    case 'clear-tracker':Object.assign(trackerFilters,DEFAULT_TRACKER_FILTERS);shell();document.querySelector('#tracker-filter-panel > summary')?.focus();break;
+    case 'tracker-timing':Object.assign(trackerFilters,DEFAULT_TRACKER_FILTERS,{due:el.dataset.due});shell();break;
     case 'remove-record':confirmAction(tr("移除申请记录"),tr("此岗位的进度、备注和简历版本会被移除，岗位本身保留。"),'remove-record',id);break;
     case 'confirm-remove-record':delete state.records[id];persist();shell();break;
     case 'print-resume':{
@@ -682,7 +925,7 @@ async function handleAction(action,el){const id=el.dataset.id;
       const snapshot=resumeHTML(material.profile,material.experiences,material);
       r.resumeVersions.push({at,template:material.template,experienceIds:material.experiences.map(e=>e.id),model:structuredClone(material),snapshot,styleVersion:PAPER_EDITION});
       r.updatedAt=at;if(r.status==='saved')r.status='prepared';
-      persist();toast(tr('简历版本已保存到申请记录'));break;
+      persist();shell();toast(tr('简历版本已保存到申请记录'));break;
     }
     case 'versions':modal(tr('已保存的简历版本'),versionActions(state.records[id].resumeVersions,id));break;
     case 'preview-version':openResumeVersion(id,Number(el.dataset.index));break;
@@ -726,7 +969,7 @@ async function handleAction(action,el){const id=el.dataset.id;
       if(workspaceStore.storage.getItem(KEY)!==reviewedCopy){compareCopies();break;}
       const next=reviewedCopy===null?emptyWorkspace():validateWorkspace(JSON.parse(reviewedCopy));
       clearTimeout(draftTimer);
-      state=next;workspaceStore.baseline=reviewedCopy;savedRevision=backedUpRevision=state.revision;
+      jobFormDrafts.clear();state=next;workspaceStore.baseline=reviewedCopy;savedRevision=backedUpRevision=state.revision;
       selectedExps=null;storageError='';conflict=false;shell();break;
     }
     case 'replace-other':{
@@ -760,14 +1003,14 @@ async function handleAction(action,el){const id=el.dataset.id;
         }catch(error){saveProblem(error);shell();break;}
         savedRevision=next.revision;
       }
-      clearTimeout(draftTimer);state=next;handleAction.pendingRestore=null;selectedExps=null;
+      clearTimeout(draftTimer);jobFormDrafts.clear();state=next;handleAction.pendingRestore=null;selectedExps=null;
       shell();toast(tr('已恢复备份'));break;
     }
     case 'reset':confirmAction(tr("清空个人工作区"),tr("将清除档案、岗位、申请记录及本机保存副本，恢复虚构示例。建议先导出备份。"),'reset');break;
     case 'confirm-reset':{
       clearTimeout(draftTimer);
       try{if(browserStorage)await workspaceStore.write(null);}catch(error){saveProblem(error);shell();break;}
-      state=emptyWorkspace();savedRevision=backedUpRevision=0;storageError='';conflict=false;selectedExps=null;toView('jobs');break;
+      jobFormDrafts.clear();state=emptyWorkspace();savedRevision=backedUpRevision=0;storageError='';conflict=false;selectedExps=null;toView('jobs');break;
     }
     case 'import-jobs-json':readJSON(x=>{
       const preview=previewJobImport(state.jobs,x,state.config.customSkills);pendingJobImport=preview;
@@ -803,7 +1046,15 @@ document.addEventListener('change',e=>{const t=e.target;try{
  if(t.id==='ui-language'){switchLanguage(t.value);return;}
 
   if(t.id==='job-search')refreshJobSearch(t);
-  if(t.id==='show-demo'){showDemo=t.checked;shell();}
+  if(t.id==='show-demo'){
+    showDemo=t.checked;
+    if(!showDemo&&state.jobs.find(row=>row.id===routeJobId)?.demo)navigate('jobs');
+    else {
+      const template=document.createElement('template');
+      template.innerHTML=jobsPage();
+      document.getElementById('job-results').replaceWith(template.content.querySelector('#job-results'));
+    }
+  }
   if(t.name==='resumeJob'){resumeJob=t.value;syncResumeRoute(resumeJob);shell();}
   if(t.name==='resumeTemplate'){const {draft}=currentResumeContext();storeResumeDraft({...draft,template:t.value});shell();}
   if(t.dataset.exp){
@@ -840,7 +1091,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;clear
     if(updateRecord(record,x)) persist();
     close();shell();toast(tr('申请记录已保存'));
   }
-  if(f.id==='profile-form'){if(x.graduation&&!/^20\d{2}$/.test(x.graduation))throw Error(tr("毕业年份请填 2000–2099 的四位年份。"));state.profile=normalizeProfile({...x,education:state.profile.education,experiences:state.profile.experiences});delete state.formDrafts[f.id];persist();shell();toast(tr("个人档案已更新"));}
+  if(f.id==='profile-form'){if(x.graduation&&!/^20\d{2}$/.test(x.graduation))throw Error(tr("毕业年份请填 2000–2099 的四位年份。"));state.profile=normalizeProfile({...x,sample:isSampleProfile(),education:state.profile.education,experiences:state.profile.experiences});delete state.formDrafts[f.id];persist();shell();toast(tr("个人档案已更新"));}
   if(f.id==='education-form'){
     const index=Number(f.dataset.index);
     state.profile.education ||= [];
@@ -848,7 +1099,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;clear
     persist();close();shell();toast(resText('Education saved.','教育经历已保存。'));
   }
   if(f.id==='experience-form'){const ex={...x,id:f.dataset.id||crypto.randomUUID()};const idx=state.profile.experiences.findIndex(e=>e.id===ex.id);if(idx>=0)state.profile.experiences[idx]=ex;else state.profile.experiences.push(ex);selectedExps=null;persist();close();shell();toast(tr("经历已保存"));}
-  if(f.id==='job-form'){const old=state.jobs.find(j=>j.id===f.dataset.id);const j=normalizeJob({...old,...x,id:old?.id||crypto.randomUUID(),skills:splitSkills(x.skills),requiredSkills:splitSkills(x.requiredSkills),conditionReviews:readReviews(x,old?.conditionReviews),verified:x.verified==='on',source:old?.source||'manual',demo:old?.demo||false});if(j.verified&&!j.evidence.trim())throw Object.assign(Error(tr("请记录资格条件的原文依据，再勾选已核对。")),{field:"evidence"});saveSourceReview(old,j,j.verified || x.rechecked==='on');const idx=state.jobs.findIndex(k=>k.id===j.id);if(idx>=0)state.jobs[idx]=j;else state.jobs.push(j);selected=j.id;persist();close();openJob(j.id);toast(tr("岗位已保存"));}
+  if(f.id==='job-form'){const old=state.jobs.find(j=>j.id===f.dataset.id);const j=normalizeJob({...old,...x,id:old?.id||crypto.randomUUID(),skills:splitSkills(x.skills),requiredSkills:splitSkills(x.requiredSkills),conditionReviews:readReviews(x,old?.conditionReviews),verified:x.verified==='on',source:old?.source||'manual',demo:old?.demo||false});if(j.verified&&!j.evidence.trim())throw Object.assign(Error(tr("请记录资格条件的原文依据，再勾选已核对。")),{field:"evidence"});saveSourceReview(old,j,j.verified || x.rechecked==='on');const idx=state.jobs.findIndex(k=>k.id===j.id);if(idx>=0)state.jobs[idx]=j;else state.jobs.push(j);jobFormDrafts.delete(f.dataset.id);selected=j.id;persist();close();openJob(j.id);toast(tr("岗位已保存"));}
   if(f.id==='settings-form'){state.config=validateConfig({...state.config,...x,weights:{skills:Number(x['weight-skills']),interests:Number(x['weight-interests']),location:Number(x['weight-location'])},sections:x.sectionOrder.split(','),paidOnly:x.paidOnly==='on',remoteOnly:x.remoteOnly==='on',strictUnknown:x.strictUnknown==='on',hideBlocked:x.hideBlocked==='on'});delete state.formDrafts[f.id];persist();shell();toast(tr("定制设置已生效"));}
   if(f.id==='source-form'){
     const board=parseBoard(x.board,x.type);

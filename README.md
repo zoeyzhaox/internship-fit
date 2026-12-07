@@ -43,12 +43,12 @@ The deterministic keyword matcher is deliberately conservative, **not an AI elig
 
 ## Start with a workflow
 
-1. Use the fictional profile for a tour, or create your own real profile.
-2. Add an actual job by pasting its full description. Confirm required versus preferred skills and capture the exact eligibility wording.
-3. Review each check. Unknown work authorization and ambiguous requirements require clarification; a score does not resolve them.
+1. Use the fictional profile for a tour, or create your own real profile. Clear the sample profile before preparing your own application.
+2. Save a job using its title and full description, then open **Review requirements** to confirm required versus preferred skills and capture exact eligibility wording. An unsaved job form survives closing the dialog, but only in the same tab.
+3. Review each check. Unknown work authorization and ambiguous requirements require clarification; a score does not resolve them. Use the quick filters to find saved jobs and postings with confirmed pay or remote status.
 4. Adjust preferences in **Customize**. Export the configuration to share your setup without personal data.
 5. Select a job and experiences, choose a resume template, and print to PDF. Use Letter paper, 100% scale, and turn browser headers/footers off. Review pagination; long content is not silently truncated.
-6. Save a resume version, track deadlines and follow-ups, and record the application stage and outcome separately. No applications are transmitted by this tool.
+6. Save a resume version. Use the timing shortcuts and **Update** in the tracker to manage deadlines, follow-ups, stages, and outcomes. No applications are transmitted by this tool.
 
 ## Sync a company board
 
