@@ -47,3 +47,9 @@ test('profile ignores unrecognized fields and validates experience list',()=>{
   assert.equal(normalizeProfile({...DEMO_PROFILE,gender:'x'}).gender,undefined);
   assert.throws(()=>normalizeProfile({...DEMO_PROFILE,experiences:'not an array'}));
 });
+test('sample profiles keep their explicit marker across normalization without changing ordinary profiles',()=>{
+  const sample=normalizeProfile({name:'Fictional applicant',sample:true,experiences:[]});
+  assert.equal(sample.sample,true);
+  assert.equal(normalizeProfile(sample).sample,true);
+  assert.equal(normalizeProfile({sample:'true',experiences:[]}).sample,undefined);
+});

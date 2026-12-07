@@ -84,6 +84,7 @@ export function normalizeProfile(raw){
   if(!raw||typeof raw!=='object')throw Error(tr("个人档案格式错误。"));
   const p=structuredClone(EMPTY_PROFILE);
   for(const k of Object.keys(p).filter(k=>k!=='experiences')){if(raw[k]!==undefined&&typeof raw[k]!=='string')throw Error(tr("个人档案字段必须是文字。"));p[k]=raw[k]||'';}
+  if(raw.sample === true)p.sample=true;
   if(!Array.isArray(raw.experiences))throw Error(tr("个人档案格式错误。"));
   p.experiences=raw.experiences.map(e=>{if(!e||typeof e!=='object')throw Error(tr("经历格式错误。"));const o={};for(const k of ['id','title','organization','dates','description','skills'])o[k]=String(e[k]||'');if(!o.id)o.id=crypto.randomUUID();return o;});
   if(new Set(p.experiences.map(e=>e.id)).size!==p.experiences.length)throw Error(tr("经历 ID 重复。"));
